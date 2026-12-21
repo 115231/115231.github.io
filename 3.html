@@ -3,26 +3,63 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>曠野之息料理模擬器（動畫＋音效版）</title>
+  <title>曠野之息料理模擬器（外觀＋點擊入鍋版）</title>
   <style>
-    /* 1. 整體頁面與卡片外觀 */
+    /* 1. 整體頁面與血月主題 */
     body {
       font-family: system-ui, -apple-system, sans-serif;
       background: #1b241f;
       color: #f4efe6;
       margin: 0;
       padding: 24px;
+      transition: background 0.4s ease;
+    }
+    body.blood-moon {
+      background: radial-gradient(circle at top, #4a1419 0%, #1d1014 70%);
     }
     .container {
       max-width: 780px;
       margin: 0 auto;
     }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
     h1 {
-      margin-top: 0;
+      margin: 0;
       color: #f0cf7a;
     }
+    body.blood-moon h1 {
+      color: #ff6b6b;
+    }
 
-    /* 2. 食材選擇區（網格排列） */
+    /* 血月開關 */
+    .blood-moon-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #28362e;
+      border: 1px solid #587062;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 14px;
+      user-select: none;
+    }
+    body.blood-moon .blood-moon-toggle {
+      background: #3d171c;
+      border-color: #ff6b6b;
+    }
+    .blood-moon-toggle input {
+      accent-color: #e63946;
+      cursor: pointer;
+    }
+
+    /* 2. 食材選擇區（整張卡片含圖片皆可點擊入鍋） */
     .ingredient-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
@@ -46,6 +83,10 @@
       border-color: #f0cf7a;
       transform: translateY(-2px);
     }
+    .ingredient-btn img,
+    .ingredient-btn svg {
+      pointer-events: none;
+    }
     .ingredient-btn:disabled,
     .controls button:disabled {
       opacity: 0.55;
@@ -61,17 +102,28 @@
       margin-bottom: 18px;
       text-align: center;
     }
+    body.blood-moon .pot-section {
+      background: rgba(46, 20, 25, 0.9);
+      border-color: #8f3b43;
+    }
     .pot-wrapper {
       position: relative;
-      width: 140px;
-      height: 130px;
+      width: 150px;
+      height: 136px;
       margin: 0 auto 10px;
     }
     .pot-image {
-      width: 140px;
-      height: 130px;
+      width: 150px;
+      height: 136px;
       display: block;
       transform-origin: 50% 70%;
+    }
+    .pot-soup {
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .has-food .pot-soup {
+      opacity: 1;
     }
 
     /* 沸騰動畫狀態 */
@@ -84,7 +136,7 @@
     }
     .bubble {
       position: absolute;
-      bottom: 62px;
+      bottom: 64px;
       width: 10px;
       height: 10px;
       border-radius: 50%;
@@ -92,9 +144,9 @@
       opacity: 0;
       pointer-events: none;
     }
-    .bubble.b1 { left: 48px; }
-    .bubble.b2 { left: 66px; width: 13px; height: 13px; }
-    .bubble.b3 { left: 82px; width: 8px; height: 8px; }
+    .bubble.b1 { left: 54px; }
+    .bubble.b2 { left: 72px; width: 13px; height: 13px; }
+    .bubble.b3 { left: 88px; width: 8px; height: 8px; }
 
     .cooking .bubble.b1 { animation: bubbleRise 0.85s ease-out infinite; }
     .cooking .bubble.b2 { animation: bubbleRise 1.05s ease-out 0.25s infinite; }
@@ -124,9 +176,15 @@
     }
     .chip {
       background: #384c41;
+      border: 1px solid #597566;
+      color: #f4efe6;
       padding: 5px 12px;
       border-radius: 999px;
       font-size: 14px;
+      cursor: pointer;
+    }
+    .chip:hover:not(:disabled) {
+      border-color: #f0cf7a;
     }
 
     /* 4. 操作按鈕列 */
@@ -155,6 +213,27 @@
       border-radius: 12px;
       padding: 16px;
       margin-bottom: 16px;
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .result-box.crit {
+      border-left-color: #ffe066;
+      box-shadow: 0 0 18px rgba(255, 224, 102, 0.35);
+    }
+    .result-content {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .dish-art {
+      width: 72px;
+      height: 72px;
+      flex-shrink: 0;
+      background: #1d2822;
+      border-radius: 12px;
+      padding: 6px;
+      border: 1px solid #455c4f;
     }
     .guide-box {
       border-left-color: #6b8f7b;
@@ -163,13 +242,24 @@
       margin: 8px 0 0;
       padding-left: 20px;
     }
+    .hint-rate {
+      font-size: 13px;
+      color: #c8d6ce;
+      margin-top: 8px;
+    }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>曠野之息料理模擬器</h1>
+    <div class="header-row">
+      <h1>曠野之息料理模擬器</h1>
+      <label class="blood-moon-toggle" for="bloodMoonToggle">
+        <input id="bloodMoonToggle" type="checkbox" />
+        <span>血月時段（大成功 100%）</span>
+      </label>
+    </div>
 
-    <!-- 食材區 -->
+    <!-- 食材區（點擊圖片或卡片即可入鍋） -->
     <div id="ingredientGrid" class="ingredient-grid"></div>
 
     <!-- 鍋子區 -->
@@ -186,7 +276,11 @@
           <rect x="12" y="54" width="14" height="10" rx="4" fill="#4f5854" />
           <rect x="94" y="54" width="14" height="10" rx="4" fill="#4f5854" />
           <ellipse cx="60" cy="48" rx="36" ry="10" fill="#2b312e" />
+          <!-- 鍋內湯面外觀（有食材時顯示） -->
+          <ellipse class="pot-soup" cx="60" cy="50" rx="30" ry="7" fill="#d99b38" />
           <path d="M24 48 C24 88, 36 102, 60 102 C84 102, 96 88, 96 48 Z" fill="#444d49" />
+          <!-- 鍋身徽章飾紋 -->
+          <circle cx="60" cy="74" r="10" fill="#5e6b65" />
           <g class="flame">
             <polygon points="44,114 52,98 60,112 68,98 76,114" fill="#e87a3e" />
           </g>
@@ -201,21 +295,26 @@
         <button id="undoBtn" type="button">復原</button>
         <button id="resetBtn" type="button">重新開始</button>
       </div>
+      <div id="rateHint" class="hint-rate">目前大成功機率：15%</div>
     </section>
 
-    <!-- 結果顯示區 -->
-    <section class="result-box">
+    <!-- 結果顯示區（含成品食物外觀） -->
+    <section id="resultBox" class="result-box">
       <strong>料理結果</strong>
-      <p id="resultText">尚未開始烹飪，請先選擇食材。</p>
+      <div class="result-content">
+        <div id="dishArt" class="dish-art" aria-hidden="true"></div>
+        <p id="resultText" style="margin:0;">尚未開始烹飪，請點擊食材圖片加入鍋中。</p>
+      </div>
     </section>
 
     <!-- 最下方：簡單的使用方法 -->
     <section class="guide-box">
       <strong>使用方法</strong>
       <ol>
-        <li>點擊上方任一食材（最多 5 個），將它放進鍋子裡。</li>
+        <li>點擊上方任一<strong>食材圖片</strong>（最多 5 個），即可將它放進鍋子裡；點鍋內標籤可移除該食材。</li>
+        <li>可切換右上角「<strong>血月時段</strong>」開關，體驗 100% 大成功加成。</li>
         <li>若放錯食材，可按「<strong>復原</strong>」收回最後放進去的那一個。</li>
-        <li>按「<strong>開始烹飪</strong>」等待鍋子沸騰，查看料理名稱與回復量。</li>
+        <li>按「<strong>開始烹飪</strong>」等待鍋子沸騰，查看成品食物外觀、名稱與回復量。</li>
         <li>想換一輪時，按「<strong>重新開始</strong>」清空鍋子與結果。</li>
       </ol>
     </section>
@@ -228,50 +327,68 @@
         id: 'apple',
         name: '蘋果',
         hearts: 2,
-        svg: '<svg width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="25" r="13" fill="#d9483b"/><path d="M22 12 L25 5" stroke="#6b4423" stroke-width="3" stroke-linecap="round"/><ellipse cx="28" cy="9" rx="5" ry="2.5" fill="#5ca854"/></svg>'
+        svg: '<svg width="56" height="56" viewBox="0 0 44 44"><circle cx="22" cy="25" r="13" fill="#d9483b"/><path d="M22 12 L25 5" stroke="#6b4423" stroke-width="3" stroke-linecap="round"/><ellipse cx="28" cy="9" rx="5" ry="2.5" fill="#5ca854"/></svg>'
       },
       {
         id: 'meat',
         name: '生獸肉',
         hearts: 4,
-        svg: '<svg width="44" height="44" viewBox="0 0 44 44"><ellipse cx="22" cy="24" rx="15" ry="11" fill="#c96a5b"/><ellipse cx="24" cy="24" rx="6" ry="4" fill="#f3dfd7"/></svg>'
+        svg: '<svg width="56" height="56" viewBox="0 0 44 44"><ellipse cx="22" cy="24" rx="15" ry="11" fill="#c96a5b"/><ellipse cx="24" cy="24" rx="6" ry="4" fill="#f3dfd7"/></svg>'
       },
       {
         id: 'fish',
         name: '海拉魯鱸魚',
         hearts: 4,
-        svg: '<svg width="44" height="44" viewBox="0 0 44 44"><ellipse cx="20" cy="22" rx="12" ry="7" fill="#5d99b8"/><polygon points="31,22 40,15 40,29" fill="#467c99"/><circle cx="13" cy="20" r="1.8" fill="#18201c"/></svg>'
+        svg: '<svg width="56" height="56" viewBox="0 0 44 44"><ellipse cx="20" cy="22" rx="12" ry="7" fill="#5d99b8"/><polygon points="31,22 40,15 40,29" fill="#467c99"/><circle cx="13" cy="20" r="1.8" fill="#18201c"/></svg>'
       },
       {
         id: 'mushroom',
         name: '生命蘑菇',
         hearts: 5,
-        svg: '<svg width="44" height="44" viewBox="0 0 44 44"><rect x="18" y="23" width="8" height="13" rx="3" fill="#efe3c8"/><path d="M9 24 C9 12, 35 12, 35 24 Z" fill="#e0b83b"/></svg>'
+        svg: '<svg width="56" height="56" viewBox="0 0 44 44"><rect x="18" y="23" width="8" height="13" rx="3" fill="#efe3c8"/><path d="M9 24 C9 12, 35 12, 35 24 Z" fill="#e0b83b"/></svg>'
       },
       {
         id: 'horn',
         name: '怪物角',
         hearts: 0,
         isMonster: true,
-        svg: '<svg width="44" height="44" viewBox="0 0 44 44"><path d="M14 34 Q18 14 33 10 Q27 24 24 34 Z" fill="#9c7a54"/></svg>'
+        svg: '<svg width="56" height="56" viewBox="0 0 44 44"><path d="M14 34 Q18 14 33 10 Q27 24 24 34 Z" fill="#9c7a54"/></svg>'
       }
     ];
 
+    // B. 成品食物外觀（SVG）
+    const DISH_ART = {
+      dubious: '<svg viewBox="0 0 64 64"><circle cx="32" cy="36" r="18" fill="#5e3a6e"/><path d="M20 22 Q26 10 32 20 T44 22" stroke="#b97ad6" stroke-width="3" fill="none"/><circle cx="26" cy="33" r="3" fill="#2b1933"/><circle cx="38" cy="35" r="2.5" fill="#2b1933"/></svg>',
+      monster: '<svg viewBox="0 0 64 64"><ellipse cx="32" cy="38" rx="20" ry="13" fill="#7c568c"/><circle cx="25" cy="35" r="3" fill="#f0cf7a"/><circle cx="39" cy="36" r="3" fill="#f0cf7a"/></svg>',
+      stew: '<svg viewBox="0 0 64 64"><ellipse cx="32" cy="38" rx="21" ry="13" fill="#c77d38"/><ellipse cx="32" cy="35" rx="16" ry="8" fill="#a8492d"/><circle cx="26" cy="34" r="4" fill="#d9483b"/><circle cx="38" cy="35" r="4" fill="#f0cf7a"/></svg>',
+      meat: '<svg viewBox="0 0 64 64"><ellipse cx="32" cy="34" rx="21" ry="14" fill="#9c4828"/><ellipse cx="34" cy="34" rx="8" ry="5" fill="#f5e6dc"/><path d="M16 26 L22 30" stroke="#e89a56" stroke-width="3" stroke-linecap="round"/></svg>',
+      fish: '<svg viewBox="0 0 64 64"><ellipse cx="30" cy="34" rx="18" ry="10" fill="#e09f4c"/><polygon points="47,34 58,25 58,43" fill="#c48233"/><circle cx="21" cy="32" r="2" fill="#2b1f14"/></svg>',
+      soup: '<svg viewBox="0 0 64 64"><path d="M12 32 H52 C52 46, 43 54, 32 54 C21 54, 12 46, 12 32 Z" fill="#efe3c8"/><ellipse cx="32" cy="32" rx="19" ry="6" fill="#e8c35a"/></svg>',
+      fruit: '<svg viewBox="0 0 64 64"><circle cx="24" cy="38" r="11" fill="#d9483b"/><circle cx="40" cy="39" r="10" fill="#f0cf7a"/><path d="M24 27 L27 20" stroke="#6b4423" stroke-width="3" stroke-linecap="round"/></svg>',
+      defaultPot: '<svg viewBox="0 0 64 64"><ellipse cx="32" cy="38" rx="19" ry="12" fill="#d99b38"/><path d="M18 24 C24 14, 40 14, 46 24" stroke="#cfe0d6" stroke-width="2.5" fill="none"/></svg>'
+    };
+
     const MAX_SLOTS = 5;
+    const NORMAL_CRIT_RATE = 0.15;
+    const CRIT_BONUS_HEARTS = 3;
+
     let potIngredients = [];
     let isCooking = false;
 
-    // B. 取得 DOM 元素
+    // C. 取得 DOM 元素
+    const bloodMoonToggle = document.getElementById('bloodMoonToggle');
+    const rateHint = document.getElementById('rateHint');
     const potSection = document.getElementById('potSection');
     const ingredientGrid = document.getElementById('ingredientGrid');
     const selectedList = document.getElementById('selectedList');
-    const slotCount = document.getElementById('slotCount');
+    const resultBox = document.getElementById('resultBox');
+    const dishArt = document.getElementById('dishArt');
     const resultText = document.getElementById('resultText');
     const cookBtn = document.getElementById('cookBtn');
     const undoBtn = document.getElementById('undoBtn');
     const resetBtn = document.getElementById('resetBtn');
 
-    // C. Web Audio 音效產生器（需在使用者點擊後啟用）
+    // D. Web Audio 音效產生器
     let audioCtx = null;
     function getAudioContext() {
       if (!audioCtx) {
@@ -312,24 +429,36 @@
       playTone(randomFreq, 0.08, 'sine', 0, 0.05);
     }
 
-    function playFinishSound(isDubious = false) {
+    function playFinishSound(isDubious = false, isCrit = false) {
       if (isDubious) {
         playTone(260, 0.18, 'sawtooth', 0, 0.05);
         playTone(190, 0.28, 'sawtooth', 0.16, 0.05);
-      } else {
-        playTone(523.25, 0.14, 'triangle', 0, 0.08);
-        playTone(659.25, 0.14, 'triangle', 0.12, 0.08);
-        playTone(783.99, 0.28, 'triangle', 0.24, 0.09);
+        return;
+      }
+      playTone(523.25, 0.14, 'triangle', 0, 0.08);
+      playTone(659.25, 0.14, 'triangle', 0.12, 0.08);
+      playTone(783.99, 0.22, 'triangle', 0.24, 0.09);
+      if (isCrit) {
+        playTone(1046.5, 0.36, 'sine', 0.36, 0.1);
       }
     }
 
-    // D. 渲染與互動鎖定
+    // E. 渲染與互動鎖定
+    function updateBloodMoonUI() {
+      const isBloodMoon = bloodMoonToggle.checked;
+      document.body.classList.toggle('blood-moon', isBloodMoon);
+      rateHint.textContent = isBloodMoon
+        ? '目前大成功機率：100%（血月加成中）'
+        : '目前大成功機率：15%';
+    }
+
     function setControlsDisabled(disabled) {
       cookBtn.disabled = disabled;
       undoBtn.disabled = disabled;
       resetBtn.disabled = disabled;
-      document.querySelectorAll('.ingredient-btn').forEach((btn) => {
-        btn.disabled = disabled;
+      bloodMoonToggle.disabled = disabled;
+      document.querySelectorAll('.ingredient-btn, .chip').forEach((el) => {
+        el.disabled = disabled;
       });
     }
 
@@ -338,6 +467,7 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'ingredient-btn';
+        btn.setAttribute('aria-label', `加入${item.name}`);
         btn.innerHTML = `${item.svg}<span>${item.name}</span>`;
         btn.addEventListener('click', () => addIngredient(item));
         ingredientGrid.appendChild(btn);
@@ -346,6 +476,7 @@
 
     function renderPot() {
       slotCount.textContent = `${potIngredients.length} / ${MAX_SLOTS}`;
+      potSection.classList.toggle('has-food', potIngredients.length > 0);
       selectedList.innerHTML = '';
 
       if (potIngredients.length === 0) {
@@ -353,15 +484,18 @@
         return;
       }
 
-      potIngredients.forEach((item) => {
-        const chip = document.createElement('span');
+      potIngredients.forEach((item, index) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
         chip.className = 'chip';
-        chip.textContent = item.name;
+        chip.textContent = `${item.name} ×`;
+        chip.title = '點擊移除此食材';
+        chip.addEventListener('click', () => removeIngredientAt(index));
         selectedList.appendChild(chip);
       });
     }
 
-    // E. 操作邏輯
+    // F. 操作邏輯
     function addIngredient(item) {
       if (isCooking) return;
       if (potIngredients.length >= MAX_SLOTS) {
@@ -371,6 +505,14 @@
       potIngredients.push(item);
       renderPot();
       playPopSound(560);
+    }
+
+    function removeIngredientAt(index) {
+      if (isCooking) return;
+      const [removed] = potIngredients.splice(index, 1);
+      renderPot();
+      playPopSound(400);
+      resultText.textContent = `已移除「${removed.name}」。`;
     }
 
     function undoIngredient() {
@@ -389,51 +531,80 @@
       if (isCooking) return;
       potIngredients = [];
       renderPot();
+      resultBox.classList.remove('crit');
+      dishArt.innerHTML = '';
       playPopSound(300);
-      resultText.textContent = '已重新開始，請先選擇食材。';
+      resultText.textContent = '已重新開始，請點擊食材圖片加入鍋中。';
     }
 
     function calculateDish() {
       const hasMonster = potIngredients.some((i) => i.isMonster);
       const hasNormalFood = potIngredients.some((i) => !i.isMonster);
+      const isBloodMoon = bloodMoonToggle.checked;
 
       if (hasMonster && hasNormalFood) {
         return {
+          artKey: 'dubious',
           isDubious: true,
+          isCrit: false,
           text: '結果：黑暗料理（回復 0.5 顆心）— 食材與怪物素材混在一起了。'
         };
       }
+
+      const critRate = isBloodMoon ? 1 : NORMAL_CRIT_RATE;
+      const isCrit = Math.random() < critRate;
+      const bonus = isCrit ? CRIT_BONUS_HEARTS : 0;
+      const critPrefix = isCrit ? '✨ 大成功！' : '';
+
       if (hasMonster && !hasNormalFood) {
         return {
+          artKey: 'monster',
           isDubious: false,
-          text: '結果：怪物精華料理（效果待擴充）'
+          isCrit,
+          text: `結果：${critPrefix}怪物精華料理（額外加成 +${bonus} 顆心，效果待擴充）`
         };
       }
 
-      const totalHearts = potIngredients.reduce((sum, i) => sum + i.hearts, 0);
+      const totalHearts = potIngredients.reduce((sum, i) => sum + i.hearts, 0) + bonus;
       const names = potIngredients.map((i) => i.name);
 
       let dishName = '燉煮料理';
-      if (names.includes('生獸肉') && names.includes('蘋果')) dishName = '水果燉肉';
-      else if (names.includes('生獸肉')) dishName = '香煎肉排';
-      else if (names.includes('海拉魯鱸魚')) dishName = '烤魚料理';
-      else if (names.includes('生命蘑菇')) dishName = '奶油蘑菇湯';
-      else if (names.includes('蘋果')) dishName = '蜜汁蘋果';
+      let artKey = 'defaultPot';
+      if (names.includes('生獸肉') && names.includes('蘋果')) {
+        dishName = '水果燉肉';
+        artKey = 'stew';
+      } else if (names.includes('生獸肉')) {
+        dishName = '香煎肉排';
+        artKey = 'meat';
+      } else if (names.includes('海拉魯鱸魚')) {
+        dishName = '烤魚料理';
+        artKey = 'fish';
+      } else if (names.includes('生命蘑菇')) {
+        dishName = '奶油蘑菇湯';
+        artKey = 'soup';
+      } else if (names.includes('蘋果')) {
+        dishName = '蜜汁蘋果';
+        artKey = 'fruit';
+      }
 
       return {
+        artKey,
         isDubious: false,
-        text: `結果：${dishName}（預計回復 ${totalHearts} 顆心）`
+        isCrit,
+        text: `結果：${critPrefix}${dishName}（預計回復 ${totalHearts} 顆心）`
       };
     }
 
     function cook() {
       if (isCooking) return;
       if (potIngredients.length === 0) {
-        resultText.textContent = '請先放入至少 1 個食材再開始烹飪！';
+        resultText.textContent = '請先點擊食材圖片加入至少 1 個食材！';
         return;
       }
 
       isCooking = true;
+      resultBox.classList.remove('crit');
+      dishArt.innerHTML = DISH_ART.defaultPot;
       setControlsDisabled(true);
       potSection.classList.add('cooking');
       resultText.textContent = '烹飪中，鍋子正在沸騰...';
@@ -445,19 +616,23 @@
         potSection.classList.remove('cooking');
 
         const outcome = calculateDish();
+        dishArt.innerHTML = DISH_ART[outcome.artKey] || DISH_ART.defaultPot;
+        resultBox.classList.toggle('crit', outcome.isCrit);
         resultText.textContent = outcome.text;
-        playFinishSound(outcome.isDubious);
+        playFinishSound(outcome.isDubious, outcome.isCrit);
 
         isCooking = false;
         setControlsDisabled(false);
       }, 1500);
     }
 
-    // F. 綁定事件與初始化
+    // G. 綁定事件與初始化
+    bloodMoonToggle.addEventListener('change', updateBloodMoonUI);
     cookBtn.addEventListener('click', cook);
     undoBtn.addEventListener('click', undoIngredient);
     resetBtn.addEventListener('click', resetCooking);
 
+    updateBloodMoonUI();
     renderIngredients();
     renderPot();
   </script>
