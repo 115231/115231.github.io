@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>塔羅牌占卜網站（單張占卜・大阿爾克那 22 張）</title>
+  <style>
+    :root {
+      --bg: #d9d2e2;
+      --bg-glow: #ede8f3;
+      --panel: #ebe6f2;
+      --text: #352e42;
+      --muted: #6c637d;
+      --accent: #9a7422;
+      --accent-soft: rgba(154, 116, 34, 0.14);
+      --card-back: linear-gradient(155deg, #6b1529, #3b0815 65%, #22040c);
+      --card-front: #141118;
+      --gold-line: #d9c38c;
+      --gold-bright: #f0dc9e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, var(--bg-glow), var(--bg) 70%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    #stardust-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    header,
+    main,
+    footer {
+      position: relative;
+      z-index: 1;
+    }
+
+    header {
+      text-align: center;
+      padding: 24px 16px 8px;
+    }
+
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 1.8rem;
+      letter-spacing: 2px;
+      color: var(--accent);
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    main {
+      width: min(1080px, 94vw);
+      margin: 0 auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      padding-bottom: 32px;
+    }
+
+    /* 圓弧牌陣區 */
+    .arc-section {
+      position: relative;
+      height: 290px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      overflow: hidden;
+      padding-bottom: 12px;
+    }
+
+    .arc-deck {
+      position: relative;
+      width: 100%;
+      height: 260px;
+    }
+
+    .deck-card {
+      position: absolute;
+      left: 50%;
+      bottom: 12px;
+      width: 74px;
+      height: 122px;
+      margin-left: -37px;
+      padding: 3px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(217, 195, 140, 0.9);
+      background: var(--card-back);
+      box-shadow: 0 8px 18px rgba(53, 46, 66, 0.25);
+      cursor: pointer;
+      transform-origin: 50% 240px;
+      transition: transform 0.22s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.25s ease;
+      display: grid;
+      place-items: center;
+    }
+
+    .deck-card svg {
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .deck-card .mini-mandala {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
+    }
+
+    .deck-card:hover:not(.picked):not(.disabled) {
+      border-color: rgba(243, 227, 180, 0.98);
+      box-shadow:
+        0 0 18px rgba(217, 195, 140, 0.72),
+        0 14px 26px rgba(53, 46, 66, 0.35);
+      z-index: 200 !important;
+    }
+
+    .deck-card:hover:not(.picked):not(.disabled) .mini-mandala {
+      transform: scale(1.07) rotate(14deg);
+      filter: drop-shadow(0 0 6px rgba(243, 227, 180, 0.85));
+    }
+
+    .deck-card.picked {
+      opacity: 0.25;
+      pointer-events: none;
+    }
+
+    .deck-card.disabled {
+      cursor: default;
+    }
+
+    /* 控制按鈕 */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .status {
+      width: 100%;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    button {
+      padding: 11px 24px;
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.2s ease, opacity 0.2s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    #interpret-btn {
+      background: var(--accent);
+      color: #fbf8f1;
+    }
+
+    #reset-btn {
+      background: rgba(255, 255, 255, 0.45);
+      color: var(--accent);
+    }
+
+    #reset-btn:hover:not(:disabled) {
+      background: var(--accent-soft);
+    }
+
+    /* 已抽出的 1 張牌與 3D 翻牌資訊區 */
+    .selected-cards {
+      display: flex;
+      justify-content: center;
+    }
+
+    .slot-wrapper {
+      width: min(360px, 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .slot-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--accent);
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 0 4px;
+    }
+
+    .slot-orientation {
+      color: #9e3f5b;
+      font-size: 0.8rem;
+    }
+
+    .slot-orientation.upright {
+      color: #2f7a62;
+    }
+
+    .flip-scene {
+      perspective: 1100px;
+      min-height: 405px;
+    }
+
+    .flip-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 405px;
+      transform-style: preserve-3d;
+      transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .flip-card.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: var(--panel);
+      border: 1px solid rgba(53, 46, 66, 0.16);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 12px 26px rgba(53, 46, 66, 0.16);
+    }
+
+    .card-back-face {
+      background: var(--card-back);
+      border: 1.5px solid rgba(217, 195, 140, 0.88);
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--gold-bright);
+      overflow: hidden;
+      transition: border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .card-back-face .mandala-wrap {
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      border: 1px solid rgba(217, 195, 140, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .card-back-face svg.mandala-svg {
+      width: 178px;
+      max-width: 90%;
+      height: auto;
+      filter: drop-shadow(0 0 4px rgba(217, 195, 140, 0.25));
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s ease;
+    }
+
+    .flip-card:not(.flipped):hover .card-back-face {
+      border-color: rgba(243, 227, 180, 0.98);
+      box-shadow:
+        0 0 24px rgba(217, 195, 140, 0.55),
+        0 14px 30px rgba(53, 46, 66, 0.28);
+    }
+
+    .flip-card:not(.flipped):hover .card-back-face svg.mandala-svg {
+      transform: scale(1.05) rotate(8deg);
+      filter: drop-shadow(0 0 12px rgba(243, 227, 180, 0.85));
+    }
+
+    .card-back-face .hint {
+      font-size: 0.85rem;
+      color: #f3e3b4;
+      letter-spacing: 1px;
+    }
+
+    .card-front-face {
+      transform: rotateY(180deg);
+      background: var(--card-front);
+      color: #f5efe2;
+      border: 1.5px solid rgba(217, 195, 140, 0.72);
+    }
+
+    .tarot-art-frame {
+      width: 100%;
+      height: 248px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(217, 195, 140, 0.45);
+      background: var(--card-front);
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+
+    .tarot-art-frame.reversed .art-inner {
+      transform: rotate(180deg);
+    }
+
+    .art-inner {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      transition: transform 0.45s ease;
+    }
+
+    .tarot-art-frame svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .card-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--gold-bright);
+    }
+
+    .card-arcana {
+      font-size: 0.8rem;
+      color: #b8adc4;
+    }
+
+    .card-meaning {
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: #e6dfd1;
+      margin: 0;
+    }
+
+    .reading-box {
+      background: var(--panel);
+      border: 1px solid rgba(154, 116, 34, 0.35);
+      border-radius: 14px;
+      padding: 20px;
+      display: none;
+      box-shadow: 0 10px 24px rgba(53, 46, 66, 0.12);
+    }
+
+    .reading-box.show {
+      display: block;
+    }
+
+    .reading-box h2 {
+      margin: 0 0 10px;
+      font-size: 1.2rem;
+      color: var(--accent);
+    }
+
+    .reading-box p {
+      margin: 0 0 10px;
+      line-height: 1.7;
+      color: var(--text);
+    }
+
+    .reading-box p:last-child {
+      margin-bottom: 0;
+    }
+
+    footer {
+      background: rgba(213, 205, 224, 0.92);
+      border-top: 1px solid rgba(53, 46, 66, 0.14);
+      padding: 18px 20px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .rules-inner {
+      width: min(1080px, 94vw);
+      margin: 0 auto;
+    }
+
+    .rules-inner h3 {
+      margin: 0 0 8px;
+      font-size: 0.98rem;
+      color: var(--text);
+    }
+
+    .rules-inner ul {
+      margin: 0;
+      padding-left: 20px;
+      line-height: 1.7;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .deck-card,
+      .deck-card .mini-mandala,
+      .card-back-face,
+      .card-back-face svg.mandala-svg,
+      .flip-card,
+      .art-inner {
+        transition: none;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .deck-card {
+        width: 56px;
+        height: 96px;
+        margin-left: -28px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stardust-canvas" aria-hidden="true"></canvas>
+
+  <header>
+    <h1>✦ 塔羅牌占卜</h1>
+    <p>大阿爾克那 22 張・單張指引｜淺色莫蘭迪紫底・金色星塵・莫比烏斯曼陀羅牌背・黑底金線牌面</p>
+  </header>
+
+  <main>
+    <section class="arc-section" aria-label="圓弧牌陣">
+      <div class="arc-deck" id="arc-deck"></div>
+    </section>
+
+    <section class="controls">
+      <div class="status" id="status-text">已抽出 0 / 1 張牌，請點擊上方圓弧牌陣抽牌。</div>
+      <button id="interpret-btn" disabled>開始解牌</button>
+      <button id="reset-btn">重新抽取</button>
+    </section>
+
+    <section class="selected-cards" id="selected-cards" aria-label="抽牌資訊區"></section>
+
+    <section class="reading-box" id="reading-box" aria-live="polite">
+      <h2>單張解牌結果</h2>
+      <div id="reading-content"></div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="rules-inner">
+      <h3>占卜與操作規則</h3>
+      <ul>
+        <li>牌組共 22 張：大阿爾克那（0 愚者 ～ XXI 世界）。</li>
+        <li>從圓弧牌陣中<strong>自行抽出 1 張牌</strong>，作為當下核心指引或每日訊息。</li>
+        <li>抽牌後會執行 <strong>3D 翻牌動畫</strong>並顯示正／逆位；逆位時僅旋轉牌面插畫，文字維持正向易讀。</li>
+        <li>塔羅占卜僅供自我反思與參考，重大決策仍請結合現實判斷。</li>
+      </ul>
+    </div>
+  </footer>
+
+  <script>
+    const DRAW_COUNT = 1;
+
+    // 低干擾金色星塵微粒背景
+    function initStardust() {
+      const canvas = document.getElementById("stardust-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let rafId = null;
+
+      const particles = Array.from({ length: 44 }, () => ({
+        xRatio: Math.random(),
+        yRatio: Math.random(),
+        radius: 0.7 + Math.random() * 1.35,
+        vx: (Math.random() - 0.5) * 0.00008,
+        vy: -0.00004 - Math.random() * 0.00009,
+        phase: Math.random() * Math.PI * 2,
+        twinkleSpeed: 0.008 + Math.random() * 0.012,
+        baseAlpha: 0.16 + Math.random() * 0.24
+      }));
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawFrame() {
+        ctx.clearRect(0, 0, width, height);
+
+        for (const p of particles) {
+          if (!prefersReduced) {
+            p.xRatio += p.vx;
+            p.yRatio += p.vy;
+            p.phase += p.twinkleSpeed;
+
+            if (p.xRatio < -0.02) p.xRatio = 1.02;
+            if (p.xRatio > 1.02) p.xRatio = -0.02;
+            if (p.yRatio < -0.02) p.yRatio = 1.02;
+          }
+
+          const pulse = 0.65 + 0.35 * Math.sin(p.phase);
+          const alpha = p.baseAlpha * pulse;
+          const x = p.xRatio * width;
+          const y = p.yRatio * height;
+
+          ctx.beginPath();
+          ctx.arc(x, y, p.radius, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(181, 142, 46, ${alpha.toFixed(3)})`;
+          ctx.fill();
+        }
+
+        if (!prefersReduced && !document.hidden) {
+          rafId = requestAnimationFrame(drawFrame);
+        }
+      }
+
+      resize();
+      drawFrame();
+
+      window.addEventListener("resize", () => {
+        resize();
+        if (prefersReduced) drawFrame();
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          if (rafId) cancelAnimationFrame(rafId);
+          rafId = null;
+        } else if (!prefersReduced && !rafId) {
+          rafId = requestAnimationFrame(drawFrame);
+        }
+      });
+    }
+
+    const ROMAN = [
+      "0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
+      "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI"
+    ];
+
+    function getMandalaMobiusBackSvg(isMini = false) {
+      const petals = Array.from({ length: 8 }, (_, i) => {
+        const angle = i * 45;
+        return `<path d="M80 26 C95 48, 95 70, 80 84 C65 70, 65 48, 80 26 Z" fill="rgba(217,195,140,0.12)" stroke="#e5c158" stroke-width="1.35" transform="rotate(${angle} 80 100)"/>`;
+      }).join("");
+
+      const mobiusRing = `
+        <path
+          d="M34 100 C34 72, 66 72, 80 100 C94 128, 126 128, 126 100 C126 72, 94 72, 80 100 C66 128, 34 128, 34 100 Z"
+          fill="none"
+          stroke="#f3e3b4"
+          stroke-width="2.1"
+        />
+        <path
+          d="M42 100 C42 80, 68 80, 80 100 C92 120, 118 120, 118 100"
+          fill="none"
+          stroke="#6b1529"
+          stroke-width="4.2"
+          stroke-linecap="round"
+        />
+        <path
+          d="M42 100 C42 80, 68 80, 80 100 C92 120, 118 120, 118 100"
+          fill="none"
+          stroke="#e5c158"
+          stroke-width="1.4"
+          stroke-dasharray="5 3"
+        />
+      `;
+
+      return `
+        <svg class="${isMini ? "mini-mandala" : "mandala-svg"}" viewBox="0 0 160 200" aria-hidden="true">
+          <rect x="8" y="8" width="144" height="184" rx="10" fill="none" stroke="#e5c158" stroke-width="1.5"/>
+          <rect x="14" y="14" width="132" height="172" rx="7" fill="none" stroke="#d4af37" stroke-width="0.9" stroke-dasharray="4 3"/>
+          <circle cx="80" cy="100" r="56" fill="none" stroke="#e5c158" stroke-width="1.3"/>
+          <circle cx="80" cy="100" r="44" fill="none" stroke="#d4af37" stroke-width="0.9" stroke-dasharray="2 4"/>
+          ${petals}
+          ${mobiusRing}
+          <circle cx="80" cy="100" r="7" fill="#3b0815" stroke="#f3e3b4" stroke-width="1.4"/>
+        </svg>
+      `;
+    }
+
+    const MAJOR_ARCANA = [
+      ["愚者", "新的開始、冒險、純真、不受拘束", "魯莽、猶豫、缺乏計畫、盲目跟從"],
+      ["魔術師", "創造力、行動力、資源整合、自信", "操弄、分散注意力、才華未發揮"],
+      ["女祭司", "直覺、內在智慧、沉靜、隱藏線索", "壓抑情緒、表面化、忽略直覺"],
+      ["女皇", "豐盛、滋養、美感、母性關懷", "過度依賴、停滯、自我放縱"],
+      ["皇帝", "秩序、權威、結構、穩定領導", "僵化、控制欲過強、缺乏彈性"],
+      ["教皇", "傳統、指導、學習、價值規範", "墨守成規、盲信權威、叛逆"],
+      ["戀人", "選擇、連結、和諧、價值共鳴", "失衡、猶豫不決、關係摩擦"],
+      ["戰車", "意志力、衝刺、勝利、掌控方向", "失控、急躁、目標分歧"],
+      ["力量", "溫柔堅定、勇氣、包容、自我控制", "自我懷疑、情緒爆發、退縮"],
+      ["隱士", "沉澱、獨處、尋求真理、經驗", "孤立、封閉、逃避現實"],
+      ["命運之輪", "轉折、機遇、循環、順勢而為", "抗拒改變、時機未到、反覆受阻"],
+      ["正義", "公平、因果、釐清、理性裁決", "偏見、逃避責任、失衡"],
+      ["倒吊人", "換位思考、等待、放下執念、頓悟", "犧牲過度、停滯不前、鑽牛角尖"],
+      ["死神", "結束與重生、斷捨離、蛻變", "抗拒告別、拖延、沉溺過去"],
+      ["節制", "調和、耐心、適度、療癒", "極端、失節、缺乏耐性"],
+      ["惡魔", "慾望、執著、束縛、陰影面", "覺醒、擺脫枷鎖、過度沉溺"],
+      ["高塔", "突變、打破假象、震撼覺醒", "害怕改變、勉強維持、餘波"],
+      ["星星", "希望、靈感、指引、平靜", "失望、失去信心、脫離現實"],
+      ["月亮", "潛意識、不安、迷霧、想像力", "誤解解除、恐懼放大、困惑"],
+      ["太陽", "清晰、喜悅、成功、坦誠", "短暫陰霾、過度樂觀、驕傲"],
+      ["審判", "覺醒、回應召喚、評估、新生", "自我批判、錯失契機、猶豫"],
+      ["世界", "圓滿、完成、整合、新階段", "未竟之事、收尾困難、侷限"]
+    ].map(([name, upright, reversed], idx) => ({
+      id: `major-${idx}`,
+      numeral: idx,
+      roman: ROMAN[idx],
+      name,
+      arcana: "大阿爾克那",
+      upright,
+      reversed
+    }));
+
+    const FULL_DECK = [...MAJOR_ARCANA];
+    const POSITIONS = ["核心指引"];
+
+    function getMajorLineArt(idx) {
+      const gold = "#d9c38c";
+      const softGold = "#8f7b4c";
+      const lines = [
+        `<circle cx="155" cy="72" r="20" fill="none" stroke="${gold}" stroke-width="2"/><path d="M40 205 Q110 155 180 205" fill="none" stroke="${gold}" stroke-width="2.2"/><circle cx="88" cy="148" r="10" fill="none" stroke="${softGold}" stroke-width="1.6"/>`,
+        `<path d="M62 84 C62 66 96 66 110 84 C124 102 158 102 158 84 C158 66 124 66 110 84 C96 102 62 102 62 84 Z" fill="none" stroke="${gold}" stroke-width="2"/><line x1="110" y1="112" x2="110" y2="206" stroke="${gold}" stroke-width="2.2"/>`,
+        `<line x1="62" y1="68" x2="62" y2="206" stroke="${gold}" stroke-width="2.4"/><line x1="158" y1="68" x2="158" y2="206" stroke="${gold}" stroke-width="2.4"/><path d="M126 114 A26 26 0 1 0 126 164 A18 18 0 1 1 126 114 Z" fill="none" stroke="${gold}" stroke-width="2"/>`,
+        `<circle cx="110" cy="118" r="32" fill="none" stroke="${gold}" stroke-width="2.2"/><line x1="110" y1="150" x2="110" y2="208" stroke="${gold}" stroke-width="2.2"/><line x1="86" y1="184" x2="134" y2="184" stroke="${gold}" stroke-width="2.2"/>`,
+        `<rect x="64" y="84" width="92" height="92" fill="none" stroke="${gold}" stroke-width="2.2"/><line x1="48" y1="204" x2="172" y2="204" stroke="${gold}" stroke-width="2.6"/>`,
+        `<line x1="110" y1="66" x2="110" y2="206" stroke="${gold}" stroke-width="2.2"/><line x1="74" y1="102" x2="146" y2="102" stroke="${gold}" stroke-width="2"/><line x1="82" y1="134" x2="138" y2="134" stroke="${softGold}" stroke-width="1.8"/><line x1="90" y1="166" x2="130" y2="166" stroke="${softGold}" stroke-width="1.8"/>`,
+        `<circle cx="92" cy="142" r="34" fill="none" stroke="${gold}" stroke-width="2"/><circle cx="128" cy="142" r="34" fill="none" stroke="${softGold}" stroke-width="2"/><circle cx="110" cy="78" r="12" fill="none" stroke="${gold}" stroke-width="1.8"/>`,
+        `<circle cx="76" cy="182" r="22" fill="none" stroke="${gold}" stroke-width="2"/><circle cx="144" cy="182" r="22" fill="none" stroke="${gold}" stroke-width="2"/><polygon points="110,74 134,126 86,126" fill="none" stroke="${gold}" stroke-width="2"/>`,
+        `<circle cx="110" cy="144" r="42" fill="none" stroke="${gold}" stroke-width="2"/><path d="M76 92 C76 74 102 74 110 92 C118 110 144 110 144 92" fill="none" stroke="${softGold}" stroke-width="2"/>`,
+        `<polygon points="110,78 148,136 128,198 92,198 72,136" fill="none" stroke="${gold}" stroke-width="2"/><circle cx="110" cy="142" r="12" fill="none" stroke="${softGold}" stroke-width="2"/>`,
+        `<circle cx="110" cy="142" r="52" fill="none" stroke="${gold}" stroke-width="2.2"/><path d="M110 90 V194 M58 142 H162 M73 105 L147 179 M147 105 L73 179" stroke="${softGold}" stroke-width="1.6"/>`,
+        `<line x1="110" y1="68" x2="110" y2="206" stroke="${gold}" stroke-width="2.2"/><line x1="58" y1="104" x2="162" y2="104" stroke="${gold}" stroke-width="2.2"/><path d="M58 104 L44 146 H72 Z M162 104 L148 146 H176 Z" fill="none" stroke="${gold}" stroke-width="1.8"/>`,
+        `<polygon points="62,88 158,88 110,174" fill="none" stroke="${gold}" stroke-width="2.2"/><circle cx="110" cy="186" r="16" fill="none" stroke="${softGold}" stroke-width="2"/>`,
+        `<path d="M56 196 C56 116 124 84 172 96" fill="none" stroke="${gold}" stroke-width="2.4"/><circle cx="110" cy="154" r="22" fill="none" stroke="${softGold}" stroke-width="1.8"/>`,
+        `<path d="M72 88 L100 132 L78 192 M148 88 L120 132 L142 192" fill="none" stroke="${gold}" stroke-width="2.2"/><line x1="92" y1="142" x2="128" y2="142" stroke="${softGold}" stroke-width="1.8" stroke-dasharray="4 4"/>`,
+        `<polygon points="110,202 64,98 164,136 56,136 156,98" fill="none" stroke="${gold}" stroke-width="1.8"/>`,
+        `<rect x="86" y="114" width="48" height="92" fill="none" stroke="${gold}" stroke-width="2"/><polyline points="154,68 122,124 144,130 106,192" fill="none" stroke="${softGold}" stroke-width="2.4"/>`,
+        `<polygon points="110,72 123,114 166,114 132,140 145,184 110,158 75,184 88,140 54,114 97,114" fill="none" stroke="${gold}" stroke-width="2"/>`,
+        `<path d="M132 76 A42 42 0 1 0 132 162 A30 30 0 1 1 132 76 Z" fill="none" stroke="${gold}" stroke-width="2.2"/><line x1="56" y1="200" x2="164" y2="200" stroke="${softGold}" stroke-width="2.2"/>`,
+        `<circle cx="110" cy="142" r="28" fill="none" stroke="${gold}" stroke-width="2.4"/><path d="M110 72 V98 M110 186 V212 M40 142 H66 M154 142 H180 M60 92 L78 110 M142 174 L160 192 M160 92 L142 110 M78 174 L60 192" stroke="${gold}" stroke-width="2"/>`,
+        `<polygon points="58,128 136,86 136,170" fill="none" stroke="${gold}" stroke-width="2.2"/><line x1="158" y1="78" x2="158" y2="196" stroke="${softGold}" stroke-width="2"/>`,
+        `<circle cx="110" cy="142" r="54" fill="none" stroke="${gold}" stroke-width="2.8" stroke-dasharray="14 7"/><circle cx="110" cy="142" r="22" fill="none" stroke="${softGold}" stroke-width="1.8"/>`
+      ];
+      return lines[idx] || "";
+    }
+
+    function getCardArtworkHtml(card) {
+      const gold = "#d9c38c";
+      const bodyArt = getMajorLineArt(card.numeral);
+
+      return `
+        <svg viewBox="0 0 220 300" xmlns="http://www.w3.org/2000/svg" aria-label="${card.name}極簡黑底金線牌卡">
+          <rect width="220" height="300" fill="#141118"/>
+          <rect x="10" y="10" width="200" height="280" rx="10" fill="none" stroke="${gold}" stroke-width="1.8"/>
+          <rect x="16" y="16" width="188" height="268" rx="7" fill="none" stroke="#8f7b4c" stroke-width="0.9"/>
+          <text x="110" y="42" text-anchor="middle" fill="${gold}" font-size="15" font-weight="700" letter-spacing="3">${card.roman}</text>
+          <line x1="48" y1="54" x2="172" y2="54" stroke="#8f7b4c" stroke-width="1"/>
+          ${bodyArt}
+          <line x1="48" y1="238" x2="172" y2="238" stroke="#8f7b4c" stroke-width="1"/>
+          <text x="110" y="267" text-anchor="middle" fill="#f3e3b4" font-size="19" font-weight="700" letter-spacing="3">${card.name}</text>
+        </svg>
+      `;
+    }
+
+    let shuffledDeck = [];
+    let pickedCards = [];
+    let pickedIndices = new Set();
+
+    const arcDeckEl = document.getElementById("arc-deck");
+    const statusEl = document.getElementById("status-text");
+    const selectedCardsEl = document.getElementById("selected-cards");
+    const interpretBtn = document.getElementById("interpret-btn");
+    const resetBtn = document.getElementById("reset-btn");
+    const readingBoxEl = document.getElementById("reading-box");
+    const readingContentEl = document.getElementById("reading-content");
+
+    function shuffle(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function renderArcDeck() {
+      arcDeckEl.innerHTML = "";
+      const total = shuffledDeck.length;
+      const spreadAngle = 76;
+      const miniBack = getMandalaMobiusBackSvg(true);
+
+      shuffledDeck.forEach((_, idx) => {
+        const cardEl = document.createElement("button");
+        cardEl.type = "button";
+        cardEl.className = "deck-card";
+        cardEl.innerHTML = miniBack;
+        cardEl.setAttribute("aria-label", `第 ${idx + 1} 張牌`);
+
+        const ratio = total === 1 ? 0 : idx / (total - 1) - 0.5;
+        const angle = ratio * spreadAngle;
+        const yOffset = Math.abs(ratio) * 28;
+
+        cardEl.style.zIndex = String(idx + 1);
+        cardEl.style.transform = `rotate(${angle.toFixed(2)}deg) translateY(${yOffset.toFixed(1)}px)`;
+
+        if (pickedIndices.has(idx)) cardEl.classList.add("picked");
+        if (pickedCards.length >= DRAW_COUNT) cardEl.classList.add("disabled");
+
+        cardEl.addEventListener("click", () => handlePickCard(idx, cardEl));
+        arcDeckEl.appendChild(cardEl);
+      });
+    }
+
+    function handlePickCard(idx, cardEl) {
+      if (pickedCards.length >= DRAW_COUNT || pickedIndices.has(idx)) return;
+
+      const card = shuffledDeck[idx];
+      const isReversed = Math.random() < 0.35;
+      const slotIndex = pickedCards.length;
+
+      pickedIndices.add(idx);
+      pickedCards.push({ card, isReversed, flipped: false });
+      cardEl.classList.add("picked");
+
+      renderSelectedCards();
+      updateControls();
+
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          pickedCards[slotIndex].flipped = true;
+          const flipCardEl = document.getElementById(`flip-card-${slotIndex}`);
+          if (flipCardEl) flipCardEl.classList.add("flipped");
+        }, 90);
+      });
+
+      if (pickedCards.length >= DRAW_COUNT) {
+        document.querySelectorAll(".deck-card").forEach((el) => el.classList.add("disabled"));
+      }
+    }
+
+    function renderSelectedCards() {
+      const mandalaSvg = getMandalaMobiusBackSvg(false);
+
+      selectedCardsEl.innerHTML = POSITIONS.map((pos, i) => {
+        const item = pickedCards[i];
+        if (!item) {
+          return `
+            <div class="slot-wrapper">
+              <div class="slot-header"><span>${pos}</span></div>
+              <div class="flip-scene">
+                <div class="flip-card">
+                  <div class="card-face card-back-face">
+                    <div class="mandala-wrap">
+                      ${mandalaSvg}
+                      <div class="hint">等待抽取第 ${i + 1} 張牌</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        const { card, isReversed, flipped } = item;
+        const orientation = isReversed ? "逆位" : "正位";
+        const meaning = isReversed ? card.reversed : card.upright;
+
+        return `
+          <div class="slot-wrapper">
+            <div class="slot-header">
+              <span>${pos}</span>
+              <span class="slot-orientation ${isReversed ? "" : "upright"}">${orientation}</span>
+            </div>
+            <div class="flip-scene">
+              <div class="flip-card ${flipped ? "flipped" : ""}" id="flip-card-${i}">
+                <div class="card-face card-back-face">
+                  <div class="mandala-wrap">
+                    ${mandalaSvg}
+                    <div class="hint">翻牌中...</div>
+                  </div>
+                </div>
+                <div class="card-face card-front-face">
+                  <div class="tarot-art-frame ${isReversed ? "reversed" : ""}">
+                    <div class="art-inner">
+                      ${getCardArtworkHtml(card)}
+                    </div>
+                  </div>
+                  <div class="card-title">
+                    <span>${card.name}</span>
+                    <span class="card-arcana">${orientation}</span>
+                  </div>
+                  <div class="card-arcana">${card.arcana}・${card.roman}</div>
+                  <p class="card-meaning">${meaning}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateControls() {
+      const count = pickedCards.length;
+      interpretBtn.disabled = count < DRAW_COUNT;
+      statusEl.textContent =
+        count < DRAW_COUNT
+          ? `已抽出 ${count} / ${DRAW_COUNT} 張牌，請點擊上方圓弧牌陣抽牌。`
+          : `已抽滿 ${DRAW_COUNT} 張牌！你可以點擊「開始解牌」或「重新抽取」。`;
+    }
+
+    function interpretReading() {
+      if (pickedCards.length < DRAW_COUNT) return;
+
+      const drawn = pickedCards[0];
+      const orientation = drawn.isReversed ? "逆位" : "正位";
+      const meaning = drawn.isReversed ? drawn.card.reversed : drawn.card.upright;
+      const advice = drawn.isReversed
+        ? "逆位提醒你先檢視內在盲點與外在阻力，不必急著做重大承諾，先整理節奏再出發。"
+        : "正位能量順暢，適合把焦點放在最明確的一件事上，勇敢踏出第一步。";
+
+      readingContentEl.innerHTML = `
+        <p><strong>抽中牌卡：</strong>${drawn.card.roman} ${drawn.card.name}（${orientation}）</p>
+        <p><strong>核心訊息：</strong>${meaning}</p>
+        <p><strong>行動建議：</strong>${advice}</p>
+      `;
+      readingBoxEl.classList.add("show");
+    }
+
+    function resetReading() {
+      shuffledDeck = shuffle(FULL_DECK);
+      pickedCards = [];
+      pickedIndices.clear();
+      readingBoxEl.classList.remove("show");
+      readingContentEl.innerHTML = "";
+      renderArcDeck();
+      renderSelectedCards();
+      updateControls();
+    }
+
+    interpretBtn.addEventListener("click", interpretReading);
+    resetBtn.addEventListener("click", resetReading);
+
+    initStardust();
+    resetReading();
+  </script>
+</body>
+</html>
