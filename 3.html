@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BotW Cooking Simulator</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #18201c;
+      color: #f3efe6;
+      margin: 0;
+      padding: 24px;
+    }
+    .app { max-width: 820px; margin: 0 auto; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+    button.ing {
+      background: #27342d;
+      color: #f3efe6;
+      border: 1px solid #455b4f;
+      border-radius: 10px;
+      padding: 10px;
+      cursor: pointer;
+      text-align: left;
+    }
+    button.ing:hover { border-color: #d9b45a; }
+    .pot-area {
+      margin: 20px 0;
+      padding: 16px;
+      background: #212b26;
+      border-radius: 14px;
+      border: 1px solid #3c4f45;
+    }
+    .slots { display: flex; gap: 8px; flex-wrap: wrap; min-height: 44px; margin-bottom: 12px; }
+    .slot {
+      background: #33433b;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 14px;
+    }
+    .actions { display: flex; gap: 10px; }
+    .cook-btn {
+      background: #d9b45a;
+      color: #18201c;
+      font-weight: 700;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .clear-btn {
+      background: transparent;
+      color: #cfd8d2;
+      border: 1px solid #586e62;
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .result {
+      padding: 16px;
+      border-radius: 14px;
+      background: #2a3630;
+      border-left: 5px solid #d9b45a;
+    }
+    .shake { animation: shake 0.45s ease-in-out 2; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px) rotate(-1deg); }
+      75% { transform: translateX(6px) rotate(1deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>曠野之息料理模擬器</h1>
+    <p>最多選擇 5 個食材（注意：不能把回復類與怪物素材混在一起，否則會變黑暗料理）。</p>
+
+    <div class="grid" id="ingredients"></div>
+
+    <div class="pot-area" id="pot">
+      <div><strong>料理鍋（<span id="count">0</span>/5）</strong></div>
+      <div class="slots" id="slots"></div>
+      <div class="actions">
+        <button class="cook-btn" id="cookBtn">開始料理</button>
+        <button class="clear-btn" id="clearBtn">清空</button>
+      </div>
+    </div>
+
+    <div class="result" id="result">尚未開始料理。</div>
+  </div>
+
+  <script>
+    const INGREDIENTS = [
+      { id: 'apple', name: '蘋果', type: 'fruit', hearts: 2, buff: null },
+      { id: 'mushroom', name: '生命蘑菇', type: 'mushroom', hearts: 4, buff: 'extra_heart' },
+      { id: 'meat', name: '生獸肉', type: 'meat', hearts: 4, buff: null },
+      { id: 'fish', name: '海拉魯鱸魚', type: 'fish', hearts: 4, buff: null },
+      { id: 'pepper', name: '暖暖草果', type: 'spice', hearts: 2, buff: 'heat' },
+      { id: 'horn', name: '波克布林的角', type: 'monster', hearts: 0, buff: null },
+      { id: 'star', name: '星星碎片', type: 'fragment', hearts: 0, buff: 'crit_boost' },
+    ];
+
+    const MAX_SLOTS = 5;
+    let selected = [];
+
+    const ingEl = document.getElementById('ingredients');
+    const slotsEl = document.getElementById('slots');
+    const countEl = document.getElementById('count');
+    const resultEl = document.getElementById('result');
+    const potEl = document.getElementById('pot');
+
+    function renderIngredients() {
+      INGREDIENTS.forEach((item) => {
+        const btn = document.createElement('button');
+        btn.className = 'ing';
+        btn.textContent = `${item.name} (+${item.hearts}心)`;
+        btn.onclick = () => {
+          if (selected.length >= MAX_SLOTS) return;
+          selected.push(item);
+          renderSlots();
+        };
+        ingEl.appendChild(btn);
+      });
+    }
+
+    function renderSlots() {
+      countEl.textContent = selected.length;
+      slotsEl.innerHTML = '';
+      selected.forEach((item, idx) => {
+        const tag = document.createElement('div');
+        tag.className = 'slot';
+        tag.textContent = `${item.name} ×`;
+        tag.style.cursor = 'pointer';
+        tag.onclick = () => {
+          selected.splice(idx, 1);
+          renderSlots();
+        };
+        slotsEl.appendChild(tag);
+      });
+    }
+
+    function cook() {
+      if (selected.length === 0) {
+        resultEl.textContent = '請先放入至少 1 個食材。';
+        return;
+      }
+
+      potEl.classList.remove('shake');
+      void potEl.offsetWidth;
+      potEl.classList.add('shake');
+
+      const types = new Set(selected.map((i) => i.type));
+      const hasMonster = types.has('monster');
+      const hasFood = selected.some((i) => ['fruit', 'mushroom', 'meat', 'fish', 'spice'].includes(i.type));
+      const hasStar = types.has('fragment');
+
+      if (hasMonster && hasFood) {
+        resultEl.innerHTML = '<h3>黑暗料理（Dubious Food）</h3><p>回復 ❤️ 0.5（模擬）— 食材與怪物素材衝突了。</p>';
+        return;
+      }
+      if (hasMonster && !hasFood) {
+        resultEl.innerHTML = '<h3>怪物精華料理</h3><p>效果：隨機浮動（原型簡化版）</p>';
+        return;
+      }
+
+      let dishName = '燉煮料理';
+      if (types.has('meat') && types.has('fruit')) dishName = '水果燉肉';
+      else if (types.has('meat')) dishName = '香煎肉排';
+      else if (types.has('fish')) dishName = '烤魚料理';
+      else if (types.has('fruit')) dishName = '蜜汁水果拼盤';
+      else if (types.has('mushroom')) dishName = '奶油蘑菇湯';
+
+      const baseHearts = selected.reduce((sum, i) => sum + i.hearts, 0);
+      const isCrit = hasStar || Math.random() < 0.15;
+      const finalHearts = isCrit ? baseHearts + 4 : baseHearts;
+      const buffText = types.has('spice') ? '耐寒（短時間）' : types.has('mushroom') ? '黃心加成' : '無';
+
+      resultEl.innerHTML = `
+        <h3>${isCrit ? '✨ 大成功！' : ''}${dishName}</h3>
+        <p>回復量：約 ${finalHearts} 顆心（示範權重）</p>
+        <p>附加效果：${buffText}</p>
+      `;
+    }
+
+    document.getElementById('cookBtn').onclick = cook;
+    document.getElementById('clearBtn').onclick = () => {
+      selected = [];
+      renderSlots();
+      resultEl.textContent = '已清空料理鍋。';
+    };
+
+    renderIngredients();
+  </script>
+</body>
+</html>
