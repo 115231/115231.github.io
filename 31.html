@@ -3,17 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>塔羅牌占卜網站（酒紅金色曼陀羅牌背）</title>
+  <title>塔羅牌占卜網站（完整圖卡版）</title>
   <style>
     :root {
       --bg: #14111f;
       --panel: #211c33;
       --text: #f3effa;
       --muted: #b8b0cc;
-      --accent: #d4af37;
-      --accent-soft: rgba(212, 175, 55, 0.16);
-      --card-back: linear-gradient(155deg, #6b1529, #3b0815 65%, #24040c);
-      --mandala-bg: none;
+      --accent: #e5c158;
+      --accent-soft: rgba(229, 193, 88, 0.16);
+      --card-back: linear-gradient(155deg, #6b1529, #3b0815 65%, #22040c);
     }
 
     * {
@@ -82,24 +81,31 @@
       width: 74px;
       height: 122px;
       margin-left: -37px;
+      padding: 3px;
       border-radius: 8px;
-      border: 1.5px solid rgba(229, 193, 88, 0.8);
-      background: var(--mandala-bg), var(--card-back);
-      background-size: cover, cover;
-      background-position: center, center;
+      border: 1.5px solid rgba(229, 193, 88, 0.85);
+      background: var(--card-back);
       box-shadow: 0 8px 18px rgba(0, 0, 0, 0.5);
       cursor: pointer;
       transform-origin: 50% 240px;
       transition: transform 0.22s ease, box-shadow 0.22s ease, opacity 0.25s ease;
+      display: grid;
+      place-items: center;
+    }
+
+    .deck-card svg {
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
     }
 
     .deck-card:hover:not(.picked):not(.disabled) {
-      box-shadow: 0 14px 26px rgba(212, 175, 55, 0.42);
+      box-shadow: 0 14px 26px rgba(229, 193, 88, 0.45);
       z-index: 200 !important;
     }
 
     .deck-card.picked {
-      opacity: 0.22;
+      opacity: 0.2;
       pointer-events: none;
     }
 
@@ -191,14 +197,14 @@
 
     .flip-scene {
       perspective: 1100px;
-      min-height: 330px;
+      min-height: 390px;
     }
 
     .flip-card {
       position: relative;
       width: 100%;
       height: 100%;
-      min-height: 330px;
+      min-height: 390px;
       transform-style: preserve-3d;
       transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -215,7 +221,7 @@
       background: var(--panel);
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 16px;
-      padding: 16px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -224,17 +230,15 @@
 
     .card-back-face {
       background: var(--card-back);
-      border: 1.5px solid rgba(229, 193, 88, 0.78);
+      border: 1.5px solid rgba(229, 193, 88, 0.8);
       align-items: center;
       justify-content: center;
       text-align: center;
       color: var(--accent);
-      padding: 12px;
       overflow: hidden;
     }
 
     .card-back-face .mandala-wrap {
-      position: relative;
       width: 100%;
       height: 100%;
       border-radius: 10px;
@@ -244,52 +248,60 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 8px;
     }
 
     .card-back-face svg.mandala-svg {
-      width: 168px;
+      width: 175px;
       max-width: 88%;
       height: auto;
-      filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.35));
     }
 
     .card-back-face .hint {
       font-size: 0.85rem;
-      color: #f3d98b;
+      color: #f6df9c;
       letter-spacing: 1px;
     }
 
     .card-front-face {
       transform: rotateY(180deg);
-      border-color: rgba(212, 175, 55, 0.35);
+      border-color: rgba(229, 193, 88, 0.42);
     }
 
-    .artwork-box {
+    /* 完整牌卡圖面容器 */
+    .tarot-art-frame {
       width: 100%;
-      height: 148px;
+      height: 225px;
       border-radius: 12px;
-      background: #141022;
-      border: 1px solid rgba(212, 175, 55, 0.25);
+      overflow: hidden;
+      border: 1.5px solid rgba(229, 193, 88, 0.65);
+      background: #171124;
+      position: relative;
       display: grid;
       place-items: center;
-      overflow: hidden;
-      padding: 8px;
     }
 
-    .artwork-box svg {
-      width: 100%;
-      height: 100%;
-      max-width: 180px;
-      transition: transform 0.5s ease;
-    }
-
-    .artwork-box.reversed svg {
+    .tarot-art-frame.reversed .art-inner {
       transform: rotate(180deg);
     }
 
+    .art-inner {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      transition: transform 0.45s ease;
+    }
+
+    .tarot-art-frame svg,
+    .tarot-art-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
     .card-title {
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -303,8 +315,8 @@
     }
 
     .card-meaning {
-      font-size: 0.9rem;
-      line-height: 1.55;
+      font-size: 0.88rem;
+      line-height: 1.5;
       color: #e2dcf0;
       margin: 0;
     }
@@ -312,7 +324,7 @@
     /* 解牌結果區 */
     .reading-box {
       background: var(--panel);
-      border: 1px solid rgba(212, 175, 55, 0.35);
+      border: 1px solid rgba(229, 193, 88, 0.4);
       border-radius: 14px;
       padding: 20px;
       display: none;
@@ -379,7 +391,7 @@
 <body>
   <header>
     <h1>✦ 塔羅牌占卜</h1>
-    <p>大阿爾克那 22 張 + 小阿爾克那 56 張｜酒紅金色曼陀羅牌背</p>
+    <p>大阿爾克那 22 張 + 小阿爾克那 56 張｜酒紅金色曼陀羅牌背＋復古牌卡圖面</p>
   </header>
 
   <main>
@@ -405,54 +417,41 @@
     <div class="rules-inner">
       <h3>占卜與操作規則</h3>
       <ul>
-        <li>牌組共 78 張：大阿爾克那 22 張（專屬象徵 SVG）、小阿爾克那 56 張（權杖、聖杯、寶劍、錢幣各 14 張）。</li>
-        <li>每次占卜請從圓弧牌陣中<strong>自行抽出 3 張牌</strong>，依序代表<strong>過去</strong>、<strong>現在</strong>、<strong>未來</strong>。</li>
-        <li>抽牌後會自動執行 <strong>3D 翻牌動畫</strong>並顯示正位／逆位（逆位時牌面 SVG 會旋轉 180°）。</li>
-        <li>塔羅占卜僅供自我反思與參考，重大決策仍請結合現實判斷。</li>
+        <li>牌組共 78 張：大阿爾克那 22 張、小阿爾克那 56 張（權杖、聖杯、寶劍、錢幣各 14 張）。</li>
+        <li>從圓弧牌陣中<strong>自行抽出 3 張牌</strong>，依序代表<strong>過去</strong>、<strong>現在</strong>、<strong>未來</strong>。</li>
+        <li>抽牌後會執行 <strong>3D 翻牌動畫</strong>並顯示牌卡圖面與正／逆位（逆位時牌面旋轉 180°）。</li>
+        <li>若日後想替換真實 JPG/PNG 圖檔，可在 <code>CARD_IMAGE_URLS</code> 填入對應的 <code>id</code> 網址。</li>
       </ul>
     </div>
   </footer>
 
   <script>
-    // 0. 金色曼陀羅牌背 SVG（供 3D 翻牌槽位與圓弧牌陣共用）
-    function getMandalaBackSvg() {
-      const petals8 = Array.from({ length: 8 }, (_, i) => {
-        const angle = i * 45;
-        return `<path d="M80 22 C96 42, 96 62, 80 76 C64 62, 64 42, 80 22 Z" fill="rgba(212,175,55,0.16)" stroke="#e5c158" stroke-width="1.6" transform="rotate(${angle} 80 100)"/>`;
-      }).join("");
+    // 可選：日後若想換成外部照片/插畫，填入 { "major-0": "./images/fool.jpg" }
+    const CARD_IMAGE_URLS = {};
 
-      const petals16 = Array.from({ length: 16 }, (_, i) => {
-        const angle = i * 22.5;
-        return `<line x1="80" y1="36" x2="80" y2="52" stroke="#d4af37" stroke-width="1.2" transform="rotate(${angle} 80 100)"/>`;
+    const ROMAN = [
+      "0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
+      "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI"
+    ];
+
+    // 酒紅金色曼陀羅牌背（內嵌 SVG，不依賴 CSS data URI）
+    function getMandalaBackSvg(isMini = false) {
+      const petals = Array.from({ length: 8 }, (_, i) => {
+        const angle = i * 45;
+        return `<path d="M80 28 C94 48, 94 68, 80 82 C66 68, 66 48, 80 28 Z" fill="rgba(229,193,88,0.18)" stroke="#e5c158" stroke-width="1.5" transform="rotate(${angle} 80 100)"/>`;
       }).join("");
 
       return `
-        <svg class="mandala-svg" viewBox="0 0 160 200" aria-hidden="true">
-          <rect x="8" y="8" width="144" height="184" rx="10" fill="none" stroke="#e5c158" stroke-width="1.4" stroke-opacity="0.7"/>
-          <rect x="14" y="14" width="132" height="172" rx="7" fill="none" stroke="#d4af37" stroke-width="0.9" stroke-dasharray="4 3" stroke-opacity="0.7"/>
-          <circle cx="80" cy="100" r="56" fill="none" stroke="#e5c158" stroke-width="1.4"/>
-          <circle cx="80" cy="100" r="44" fill="none" stroke="#d4af37" stroke-width="1" stroke-dasharray="2 4"/>
-          ${petals16}
-          ${petals8}
-          <circle cx="80" cy="100" r="22" fill="#3b0815" stroke="#e5c158" stroke-width="1.6"/>
-          <polygon points="80,82 85,95 98,100 85,105 80,118 75,105 62,100 75,95" fill="#e5c158" fill-opacity="0.85"/>
-          <circle cx="80" cy="100" r="4" fill="#fff3c4"/>
+        <svg class="${isMini ? "mini-mandala" : "mandala-svg"}" viewBox="0 0 160 200" aria-hidden="true">
+          <rect x="8" y="8" width="144" height="184" rx="10" fill="none" stroke="#e5c158" stroke-width="1.5"/>
+          <rect x="15" y="15" width="130" height="170" rx="7" fill="none" stroke="#d4af37" stroke-width="1" stroke-dasharray="4 3"/>
+          <circle cx="80" cy="100" r="54" fill="none" stroke="#e5c158" stroke-width="1.4"/>
+          <circle cx="80" cy="100" r="38" fill="none" stroke="#d4af37" stroke-width="1" stroke-dasharray="2 4"/>
+          ${petals}
+          <circle cx="80" cy="100" r="18" fill="#3b0815" stroke="#e5c158" stroke-width="1.6"/>
+          <polygon points="80,86 84,96 94,100 84,104 80,114 76,104 66,100 76,96" fill="#e5c158"/>
         </svg>
       `;
-    }
-
-    function applyMandalaToDeckCss() {
-      const svgMarkup = `
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 190">
-          <rect x="6" y="6" width="108" height="178" rx="8" fill="none" stroke="#e5c158" stroke-width="1.6" stroke-opacity="0.75"/>
-          <circle cx="60" cy="95" r="38" fill="none" stroke="#e5c158" stroke-width="1.4"/>
-          <circle cx="60" cy="95" r="24" fill="none" stroke="#d4af37" stroke-width="1.1" stroke-dasharray="3 3"/>
-          <path d="M60 45 L68 87 L110 95 L68 103 L60 145 L52 103 L10 95 L52 87 Z" fill="rgba(229,193,88,0.2)" stroke="#e5c158" stroke-width="1.2"/>
-          <circle cx="60" cy="95" r="6" fill="#e5c158"/>
-        </svg>
-      `.trim();
-      const encoded = encodeURIComponent(svgMarkup);
-      document.documentElement.style.setProperty("--mandala-bg", `url("data:image/svg+xml,${encoded}")`);
     }
 
     // 1. 大阿爾克那（22 張）
@@ -482,6 +481,7 @@
     ].map(([name, upright, reversed], idx) => ({
       id: `major-${idx}`,
       numeral: idx,
+      roman: ROMAN[idx],
       name,
       arcana: "大阿爾克那",
       suit: null,
@@ -490,12 +490,12 @@
       reversed
     }));
 
-    // 2. 小阿爾克那（56 張：4 花色 × 14 張）
+    // 2. 小阿爾克那（56 張）
     const SUITS = [
-      { suit: "權杖", color: "#f97316", theme: "行動、熱情與企圖", reverseTheme: "拖延、能量耗盡" },
-      { suit: "聖杯", color: "#38bdf8", theme: "情感、人際與直覺", reverseTheme: "情緒壓抑、誤解" },
-      { suit: "寶劍", color: "#cbd5e1", theme: "思維、溝通與抉擇", reverseTheme: "混亂、過度思慮" },
-      { suit: "錢幣", color: "#eab308", theme: "務實、金錢與累積", reverseTheme: "保守、資源失衡" }
+      { suit: "權杖", color: "#fb923c", bg: "#2b1612", theme: "行動、熱情與企圖", reverseTheme: "拖延、能量耗盡" },
+      { suit: "聖杯", color: "#38bdf8", bg: "#102333", theme: "情感、人際與直覺", reverseTheme: "情緒壓抑、誤解" },
+      { suit: "寶劍", color: "#e2e8f0", bg: "#1b2030", theme: "思維、溝通與抉擇", reverseTheme: "混亂、過度思慮" },
+      { suit: "錢幣", color: "#facc15", bg: "#292211", theme: "務實、金錢與累積", reverseTheme: "保守、資源失衡" }
     ];
 
     const RANKS = [
@@ -515,7 +515,7 @@
       { rank: "國王", label: "國王", meaning: "權威落實與擔當" }
     ];
 
-    const MINOR_ARCANA = SUITS.flatMap(({ suit, color, theme, reverseTheme }) =>
+    const MINOR_ARCANA = SUITS.flatMap(({ suit, color, bg, theme, reverseTheme }) =>
       RANKS.map(({ rank, label, meaning }) => ({
         id: `minor-${suit}-${rank}`,
         numeral: rank,
@@ -523,6 +523,7 @@
         arcana: `小阿爾克那・${suit}`,
         suit,
         suitColor: color,
+        suitBg: bg,
         rank,
         upright: `${theme}：${meaning}`,
         reversed: `${reverseTheme}（${meaning}受阻）`
@@ -532,69 +533,77 @@
     const FULL_DECK = [...MAJOR_ARCANA, ...MINOR_ARCANA];
     const POSITIONS = ["過去", "現在", "未來"];
 
-    // 3. 每張牌 SVG 生成器
-    function getMajorSvg(idx) {
-      const gold = "#d4af37";
-      const soft = "#f3effa";
-      const shapes = [
-        `<circle cx="60" cy="40" r="14" fill="none" stroke="${gold}" stroke-width="2.5"/><path d="M12 96 Q60 64 108 96" fill="none" stroke="${soft}" stroke-width="2.5"/>`,
-        `<path d="M24 60 C24 38 52 38 60 60 C68 82 96 82 96 60 C96 38 68 38 60 60 C52 82 24 82 24 60 Z" fill="none" stroke="${gold}" stroke-width="2.5"/><line x1="60" y1="16" x2="60" y2="104" stroke="${soft}" stroke-width="1.5" stroke-dasharray="4 4"/>`,
-        `<rect x="22" y="24" width="12" height="72" rx="2" fill="none" stroke="${soft}" stroke-width="2"/><rect x="86" y="24" width="12" height="72" rx="2" fill="none" stroke="${soft}" stroke-width="2"/><circle cx="60" cy="60" r="16" fill="none" stroke="${gold}" stroke-width="2.5"/>`,
-        `<circle cx="60" cy="48" r="20" fill="none" stroke="${gold}" stroke-width="2.5"/><line x1="60" y1="68" x2="60" y2="102" stroke="${gold}" stroke-width="2.5"/><line x1="44" y1="88" x2="76" y2="88" stroke="${gold}" stroke-width="2.5"/>`,
-        `<rect x="28" y="26" width="64" height="54" fill="none" stroke="${gold}" stroke-width="2.5"/><line x1="18" y1="92" x2="102" y2="92" stroke="${soft}" stroke-width="3"/>`,
-        `<line x1="60" y1="20" x2="60" y2="100" stroke="${gold}" stroke-width="2.5"/><line x1="36" y1="42" x2="84" y2="42" stroke="${gold}" stroke-width="2.5"/><line x1="42" y1="62" x2="78" y2="62" stroke="${soft}" stroke-width="2"/><line x1="48" y1="82" x2="72" y2="82" stroke="${soft}" stroke-width="2"/>`,
-        `<circle cx="46" cy="60" r="22" fill="none" stroke="${gold}" stroke-width="2.2"/><circle cx="74" cy="60" r="22" fill="none" stroke="${soft}" stroke-width="2.2"/>`,
-        `<circle cx="36" cy="78" r="14" fill="none" stroke="${soft}" stroke-width="2.2"/><circle cx="84" cy="78" r="14" fill="none" stroke="${soft}" stroke-width="2.2"/><polygon points="60,22 76,54 44,54" fill="none" stroke="${gold}" stroke-width="2.5"/>`,
-        `<circle cx="60" cy="60" r="26" fill="none" stroke="${gold}" stroke-width="2.5"/><path d="M32 34 Q60 14 88 34" fill="none" stroke="${soft}" stroke-width="2"/>`,
-        `<polygon points="60,24 84,56 72,94 48,94 36,56" fill="none" stroke="${gold}" stroke-width="2.2"/><circle cx="60" cy="62" r="8" fill="${gold}"/>`,
-        `<circle cx="60" cy="60" r="32" fill="none" stroke="${gold}" stroke-width="2.5"/><path d="M60 28 V92 M28 60 H92 M37 37 L83 83 M83 37 L37 83" stroke="${soft}" stroke-width="1.8"/>`,
-        `<line x1="60" y1="22" x2="60" y2="96" stroke="${gold}" stroke-width="2.5"/><line x1="24" y1="42" x2="96" y2="42" stroke="${soft}" stroke-width="2.5"/><path d="M24 42 L16 68 H32 Z M96 42 L88 68 H104 Z" fill="none" stroke="${gold}" stroke-width="2"/>`,
-        `<polygon points="26,34 94,34 60,92" fill="none" stroke="${soft}" stroke-width="2.2"/><circle cx="60" cy="94" r="10" fill="none" stroke="${gold}" stroke-width="2"/>`,
-        `<path d="M26 88 C26 36 74 22 98 34" fill="none" stroke="${soft}" stroke-width="2.5"/><circle cx="60" cy="64" r="14" fill="none" stroke="${gold}" stroke-width="2.2"/>`,
-        `<path d="M32 34 L50 56 L36 86 M88 34 L70 56 L84 86" fill="none" stroke="${gold}" stroke-width="2.5"/><line x1="46" y1="60" x2="74" y2="60" stroke="${soft}" stroke-width="2" stroke-dasharray="3 3"/>`,
-        `<polygon points="60,98 30,36 94,58 26,58 90,36" fill="none" stroke="${gold}" stroke-width="1.8"/>`,
-        `<rect x="44" y="38" width="32" height="58" fill="none" stroke="${soft}" stroke-width="2"/><polyline points="84,18 64,46 78,48 54,84" fill="none" stroke="${gold}" stroke-width="2.5"/>`,
-        `<polygon points="60,18 69,48 100,48 75,66 84,98 60,78 36,98 45,66 20,48 51,48" fill="none" stroke="${gold}" stroke-width="2"/>`,
-        `<path d="M74 24 A28 28 0 1 0 74 80 A20 20 0 1 1 74 24 Z" fill="none" stroke="${gold}" stroke-width="2.2"/><line x1="26" y1="98" x2="94" y2="98" stroke="${soft}" stroke-width="2.5"/>`,
-        `<circle cx="60" cy="60" r="18" fill="${gold}" fill-opacity="0.25" stroke="${gold}" stroke-width="2.5"/><path d="M60 14 V30 M60 90 V106 M14 60 H30 M90 60 H106 M28 28 L40 40 M80 80 L92 92 M92 28 L80 40 M40 80 L28 92" stroke="${gold}" stroke-width="2.2"/>`,
-        `<polygon points="24,48 76,26 76,70" fill="none" stroke="${gold}" stroke-width="2.2"/><line x1="88" y1="22" x2="88" y2="98" stroke="${soft}" stroke-width="2"/>`,
-        `<circle cx="60" cy="60" r="34" fill="none" stroke="${gold}" stroke-width="3" stroke-dasharray="10 5"/><circle cx="60" cy="60" r="14" fill="none" stroke="${soft}" stroke-width="2"/>`
+    // 3. 復古牌卡圖面渲染（支援外部圖片網址覆蓋 + 內建完整插畫）
+    function getMajorArtwork(idx, name, roman) {
+      const palettes = [
+        ["#251b3d", "#facc15"], ["#2c1836", "#38bdf8"], ["#162238", "#c084fc"],
+        ["#2d1a26", "#f472b6"], ["#2a1d17", "#f59e0b"], ["#241f33", "#e5c158"],
+        ["#331726", "#fb7185"], ["#1a2338", "#60a5fa"], ["#2e2114", "#fbbf24"],
+        ["#1a242b", "#cbd5e1"], ["#221b38", "#a78bfa"], ["#1d2633", "#e5c158"],
+        ["#1b2a30", "#2dd4bf"], ["#26141c", "#f87171"], ["#17292b", "#34d399"],
+        ["#2b1018", "#ef4444"], ["#2a1520", "#f97316"], ["#122138", "#7dd3fc"],
+        ["#181c36", "#c4b5fd"], ["#33220d", "#fde047"], ["#27192e", "#f5d0fe"],
+        ["#142733", "#86efac"]
       ];
-
-      return `<svg viewBox="0 0 120 120" aria-hidden="true">${shapes[idx] || ""}</svg>`;
-    }
-
-    function getSuitSymbol(suit, color) {
-      if (suit === "權杖") {
-        return `<path d="M60 16 L72 48 L64 46 L64 104 L56 104 L56 46 L48 48 Z" fill="${color}" fill-opacity="0.25" stroke="${color}" stroke-width="2.2"/>`;
-      }
-      if (suit === "聖杯") {
-        return `<path d="M36 28 H84 V52 C84 68 72 76 60 76 C48 76 36 68 36 52 Z M60 76 V98 M42 98 H78" fill="none" stroke="${color}" stroke-width="2.4"/>`;
-      }
-      if (suit === "寶劍") {
-        return `<path d="M60 14 L68 76 H52 Z M38 78 H82 M60 78 V104" fill="none" stroke="${color}" stroke-width="2.4"/>`;
-      }
-      return `<circle cx="60" cy="60" r="30" fill="${color}" fill-opacity="0.18" stroke="${color}" stroke-width="2.6"/><circle cx="60" cy="60" r="14" fill="none" stroke="${color}" stroke-width="1.8"/>`;
-    }
-
-    function getCardSvg(card) {
-      if (card.arcana === "大阿爾克那") {
-        return getMajorSvg(card.numeral);
-      }
-
-      const color = card.suitColor;
-      const isCourt = ["侍者", "騎士", "王后", "國王"].includes(card.rank);
-      const badge = isCourt
-        ? `<text x="60" y="108" text-anchor="middle" fill="${color}" font-size="18" font-weight="700">${card.rank}</text>`
-        : `<text x="60" y="110" text-anchor="middle" fill="${color}" font-size="16" font-weight="700">${card.numeral}</text>`;
+      const [bg, accent] = palettes[idx % palettes.length];
 
       return `
-        <svg viewBox="0 0 120 120" aria-hidden="true">
-          <rect x="14" y="10" width="92" height="100" rx="10" fill="none" stroke="${color}" stroke-opacity="0.35" stroke-width="1.5"/>
-          ${getSuitSymbol(card.suit, color)}
-          ${badge}
+        <svg viewBox="0 0 220 300" xmlns="http://www.w3.org/2000/svg" aria-label="${name}牌卡圖面">
+          <defs>
+            <linearGradient id="bg-${idx}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${bg}"/>
+              <stop offset="100%" stop-color="#0e0b16"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="300" fill="url(#bg-${idx})"/>
+          <rect x="10" y="10" width="200" height="280" rx="12" fill="none" stroke="${accent}" stroke-width="2"/>
+          <rect x="16" y="16" width="188" height="268" rx="9" fill="none" stroke="${accent}" stroke-width="0.9" stroke-dasharray="5 4"/>
+          <text x="110" y="44" text-anchor="middle" fill="${accent}" font-size="16" font-weight="700" letter-spacing="2">${roman}</text>
+          <circle cx="110" cy="142" r="56" fill="rgba(255,255,255,0.04)" stroke="${accent}" stroke-width="1.6"/>
+          <polygon points="110,94 124,132 162,142 124,152 110,190 96,152 58,142 96,132" fill="${accent}" fill-opacity="0.28" stroke="${accent}" stroke-width="1.8"/>
+          <circle cx="110" cy="142" r="14" fill="${accent}" fill-opacity="0.85"/>
+          <rect x="24" y="226" width="172" height="44" rx="8" fill="rgba(0,0,0,0.45)" stroke="${accent}" stroke-width="1.1"/>
+          <text x="110" y="254" text-anchor="middle" fill="#fff8e1" font-size="20" font-weight="700" letter-spacing="3">${name}</text>
         </svg>
       `;
+    }
+
+    function getMinorArtwork(card) {
+      const color = card.suitColor;
+      const bg = card.suitBg;
+      let suitPath = "";
+
+      if (card.suit === "權杖") {
+        suitPath = `<path d="M110 74 L126 112 L116 110 L116 198 L104 198 L104 110 L94 112 Z" fill="${color}" fill-opacity="0.3" stroke="${color}" stroke-width="2.5"/>`;
+      } else if (card.suit === "聖杯") {
+        suitPath = `<path d="M76 92 H144 V130 C144 156 128 170 110 170 C92 170 76 156 76 130 Z M110 170 V202 M84 202 H136" fill="none" stroke="${color}" stroke-width="3"/>`;
+      } else if (card.suit === "寶劍") {
+        suitPath = `<path d="M110 72 L122 166 H98 Z M76 170 H144 M110 170 V208" fill="none" stroke="${color}" stroke-width="3"/>`;
+      } else {
+        suitPath = `<circle cx="110" cy="142" r="46" fill="${color}" fill-opacity="0.2" stroke="${color}" stroke-width="3"/><circle cx="110" cy="142" r="22" fill="none" stroke="${color}" stroke-width="2"/>`;
+      }
+
+      return `
+        <svg viewBox="0 0 220 300" xmlns="http://www.w3.org/2000/svg" aria-label="${card.name}牌卡圖面">
+          <rect width="220" height="300" fill="${bg}"/>
+          <rect x="10" y="10" width="200" height="280" rx="12" fill="none" stroke="${color}" stroke-width="2"/>
+          <text x="110" y="44" text-anchor="middle" fill="${color}" font-size="16" font-weight="700" letter-spacing="2">${card.suit}・${card.rank}</text>
+          ${suitPath}
+          <rect x="24" y="226" width="172" height="44" rx="8" fill="rgba(0,0,0,0.45)" stroke="${color}" stroke-width="1.1"/>
+          <text x="110" y="254" text-anchor="middle" fill="#ffffff" font-size="20" font-weight="700" letter-spacing="2">${card.name}</text>
+        </svg>
+      `;
+    }
+
+    function getCardArtworkHtml(card) {
+      const customUrl = CARD_IMAGE_URLS[card.id];
+      if (customUrl) {
+        return `<img src="${customUrl}" alt="${card.name}" loading="lazy" />`;
+      }
+      if (card.arcana === "大阿爾克那") {
+        return getMajorArtwork(card.numeral, card.name, card.roman);
+      }
+      return getMinorArtwork(card);
     }
 
     // 狀態
@@ -623,11 +632,13 @@
       arcDeckEl.innerHTML = "";
       const total = shuffledDeck.length;
       const spreadAngle = 76;
+      const miniBack = getMandalaBackSvg(true);
 
       shuffledDeck.forEach((_, idx) => {
         const cardEl = document.createElement("button");
         cardEl.type = "button";
         cardEl.className = "deck-card";
+        cardEl.innerHTML = miniBack;
         cardEl.setAttribute("aria-label", `第 ${idx + 1} 張牌`);
 
         const ratio = total === 1 ? 0 : idx / (total - 1) - 0.5;
@@ -664,7 +675,7 @@
           pickedCards[slotIndex].flipped = true;
           const flipCardEl = document.getElementById(`flip-card-${slotIndex}`);
           if (flipCardEl) flipCardEl.classList.add("flipped");
-        }, 80);
+        }, 90);
       });
 
       if (pickedCards.length >= 3) {
@@ -673,7 +684,7 @@
     }
 
     function renderSelectedCards() {
-      const mandalaSvg = getMandalaBackSvg();
+      const mandalaSvg = getMandalaBackSvg(false);
 
       selectedCardsEl.innerHTML = POSITIONS.map((pos, i) => {
         const item = pickedCards[i];
@@ -714,8 +725,10 @@
                   </div>
                 </div>
                 <div class="card-face card-front-face">
-                  <div class="artwork-box ${isReversed ? "reversed" : ""}">
-                    ${getCardSvg(card)}
+                  <div class="tarot-art-frame ${isReversed ? "reversed" : ""}">
+                    <div class="art-inner">
+                      ${getCardArtworkHtml(card)}
+                    </div>
                   </div>
                   <div class="card-title">
                     <span>${card.name}</span>
@@ -775,7 +788,6 @@
     interpretBtn.addEventListener("click", interpretReading);
     resetBtn.addEventListener("click", resetReading);
 
-    applyMandalaToDeckCss();
     resetReading();
   </script>
 </body>
