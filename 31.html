@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>塔羅牌占卜網站（黑底金線正面・莫比烏斯曼陀羅牌背）</title>
+  <title>塔羅牌占卜網站（淺色莫蘭迪紫・金色星塵微粒）</title>
   <style>
     :root {
-      --bg: #3b354a;
-      --bg-glow: #5c5372;
-      --panel: #4a435c;
-      --text: #f3eff7;
-      --muted: #cfc7dc;
-      --accent: #d9c38c;
-      --accent-soft: rgba(217, 195, 140, 0.18);
+      --bg: #d9d2e2;
+      --bg-glow: #ede8f3;
+      --panel: #ebe6f2;
+      --text: #352e42;
+      --muted: #6c637d;
+      --accent: #9a7422;
+      --accent-soft: rgba(154, 116, 34, 0.14);
       --card-back: linear-gradient(155deg, #6b1529, #3b0815 65%, #22040c);
       --card-front: #141118;
       --gold-line: #d9c38c;
@@ -26,11 +26,29 @@
     body {
       margin: 0;
       font-family: "Noto Sans TC", system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at top, var(--bg-glow), var(--bg) 68%);
+      background: radial-gradient(circle at top, var(--bg-glow), var(--bg) 70%);
       color: var(--text);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    #stardust-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    header,
+    main,
+    footer {
+      position: relative;
+      z-index: 1;
     }
 
     header {
@@ -87,9 +105,9 @@
       margin-left: -37px;
       padding: 3px;
       border-radius: 8px;
-      border: 1.5px solid rgba(217, 195, 140, 0.85);
+      border: 1.5px solid rgba(217, 195, 140, 0.9);
       background: var(--card-back);
-      box-shadow: 0 8px 18px rgba(24, 19, 36, 0.42);
+      box-shadow: 0 8px 18px rgba(53, 46, 66, 0.25);
       cursor: pointer;
       transform-origin: 50% 240px;
       transition: transform 0.22s ease, box-shadow 0.3s ease, border-color 0.3s ease, opacity 0.25s ease;
@@ -110,8 +128,8 @@
     .deck-card:hover:not(.picked):not(.disabled) {
       border-color: rgba(243, 227, 180, 0.98);
       box-shadow:
-        0 0 18px rgba(229, 193, 88, 0.65),
-        0 14px 28px rgba(24, 19, 36, 0.55);
+        0 0 18px rgba(217, 195, 140, 0.72),
+        0 14px 26px rgba(53, 46, 66, 0.35);
       z-index: 200 !important;
     }
 
@@ -121,7 +139,7 @@
     }
 
     .deck-card.picked {
-      opacity: 0.22;
+      opacity: 0.25;
       pointer-events: none;
     }
 
@@ -166,11 +184,11 @@
 
     #interpret-btn {
       background: var(--accent);
-      color: #2c2638;
+      color: #fbf8f1;
     }
 
     #reset-btn {
-      background: transparent;
+      background: rgba(255, 255, 255, 0.45);
       color: var(--accent);
     }
 
@@ -203,12 +221,12 @@
     }
 
     .slot-orientation {
-      color: #f3b5c4;
+      color: #9e3f5b;
       font-size: 0.8rem;
     }
 
     .slot-orientation.upright {
-      color: #b7dfd0;
+      color: #2f7a62;
     }
 
     .flip-scene {
@@ -235,22 +253,22 @@
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
       background: var(--panel);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(53, 46, 66, 0.16);
       border-radius: 16px;
       padding: 14px;
       display: flex;
       flex-direction: column;
       gap: 10px;
-      box-shadow: 0 12px 26px rgba(24, 19, 36, 0.35);
+      box-shadow: 0 12px 26px rgba(53, 46, 66, 0.16);
     }
 
     .card-back-face {
       background: var(--card-back);
-      border: 1.5px solid rgba(217, 195, 140, 0.82);
+      border: 1.5px solid rgba(217, 195, 140, 0.88);
       align-items: center;
       justify-content: center;
       text-align: center;
-      color: var(--accent);
+      color: var(--gold-bright);
       overflow: hidden;
       transition: border-color 0.35s ease, box-shadow 0.35s ease;
     }
@@ -278,8 +296,8 @@
     .flip-card:not(.flipped):hover .card-back-face {
       border-color: rgba(243, 227, 180, 0.98);
       box-shadow:
-        0 0 24px rgba(229, 193, 88, 0.45),
-        0 14px 30px rgba(24, 19, 36, 0.45);
+        0 0 24px rgba(217, 195, 140, 0.55),
+        0 14px 30px rgba(53, 46, 66, 0.28);
     }
 
     .flip-card:not(.flipped):hover .card-back-face svg.mandala-svg {
@@ -297,7 +315,7 @@
       transform: rotateY(180deg);
       background: var(--card-front);
       color: #f5efe2;
-      border: 1.5px solid rgba(217, 195, 140, 0.65);
+      border: 1.5px solid rgba(217, 195, 140, 0.72);
     }
 
     .tarot-art-frame {
@@ -354,10 +372,11 @@
 
     .reading-box {
       background: var(--panel);
-      border: 1px solid rgba(217, 195, 140, 0.45);
+      border: 1px solid rgba(154, 116, 34, 0.35);
       border-radius: 14px;
       padding: 20px;
       display: none;
+      box-shadow: 0 10px 24px rgba(53, 46, 66, 0.12);
     }
 
     .reading-box.show {
@@ -381,8 +400,8 @@
     }
 
     footer {
-      background: rgba(45, 40, 58, 0.88);
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(213, 205, 224, 0.92);
+      border-top: 1px solid rgba(53, 46, 66, 0.14);
       padding: 18px 20px;
       font-size: 0.88rem;
       color: var(--muted);
@@ -429,9 +448,11 @@
   </style>
 </head>
 <body>
+  <canvas id="stardust-canvas" aria-hidden="true"></canvas>
+
   <header>
     <h1>✦ 塔羅牌占卜</h1>
-    <p>大阿爾克那 22 張 + 小阿爾克那 56 張｜莫蘭迪紫底・莫比烏斯曼陀羅牌背・黑底金線牌面</p>
+    <p>大阿爾克那 22 張 + 小阿爾克那 56 張｜淺色莫蘭迪紫底・莫比烏斯曼陀羅牌背・黑底金線牌面</p>
   </header>
 
   <main>
@@ -466,6 +487,87 @@
   </footer>
 
   <script>
+    // 低干擾金色星塵微粒背景
+    function initStardust() {
+      const canvas = document.getElementById("stardust-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let rafId = null;
+
+      const particles = Array.from({ length: 44 }, () => ({
+        xRatio: Math.random(),
+        yRatio: Math.random(),
+        radius: 0.7 + Math.random() * 1.35,
+        vx: (Math.random() - 0.5) * 0.00008,
+        vy: -0.00004 - Math.random() * 0.00009,
+        phase: Math.random() * Math.PI * 2,
+        twinkleSpeed: 0.008 + Math.random() * 0.012,
+        baseAlpha: 0.16 + Math.random() * 0.24
+      }));
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawFrame() {
+        ctx.clearRect(0, 0, width, height);
+
+        for (const p of particles) {
+          if (!prefersReduced) {
+            p.xRatio += p.vx;
+            p.yRatio += p.vy;
+            p.phase += p.twinkleSpeed;
+
+            if (p.xRatio < -0.02) p.xRatio = 1.02;
+            if (p.xRatio > 1.02) p.xRatio = -0.02;
+            if (p.yRatio < -0.02) p.yRatio = 1.02;
+          }
+
+          const pulse = 0.65 + 0.35 * Math.sin(p.phase);
+          const alpha = p.baseAlpha * pulse;
+          const x = p.xRatio * width;
+          const y = p.yRatio * height;
+
+          ctx.beginPath();
+          ctx.arc(x, y, p.radius, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(181, 142, 46, ${alpha.toFixed(3)})`;
+          ctx.fill();
+        }
+
+        if (!prefersReduced && !document.hidden) {
+          rafId = requestAnimationFrame(drawFrame);
+        }
+      }
+
+      resize();
+      drawFrame();
+
+      window.addEventListener("resize", () => {
+        resize();
+        if (prefersReduced) drawFrame();
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          if (rafId) cancelAnimationFrame(rafId);
+          rafId = null;
+        } else if (!prefersReduced && !rafId) {
+          rafId = requestAnimationFrame(drawFrame);
+        }
+      });
+    }
+
     const ROMAN = [
       "0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
       "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI"
@@ -833,6 +935,7 @@
     interpretBtn.addEventListener("click", interpretReading);
     resetBtn.addEventListener("click", resetReading);
 
+    initStardust();
     resetReading();
   </script>
 </body>
