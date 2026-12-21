@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>塔羅牌占卜網站（初學者版）</title>
+  <title>塔羅牌占卜網站（3D 翻牌 + SVG 牌面）</title>
   <style>
     :root {
       --bg: #14111f;
@@ -96,7 +96,7 @@
       inset: 0;
       display: grid;
       place-items: center;
-      color: rgba(212, 175, 55, 0.7);
+      color: rgba(212, 175, 55, 0.75);
       font-size: 1.2rem;
     }
 
@@ -163,52 +163,140 @@
       background: var(--accent-soft);
     }
 
-    /* 已抽出的 3 張牌與資訊區 */
+    /* 已抽出的 3 張牌與 3D 翻牌資訊區 */
     .selected-cards {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
+      gap: 18px;
     }
 
-    .card-slot {
-      background: var(--panel);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 14px;
-      padding: 16px;
-      min-height: 195px;
+    .slot-wrapper {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
     }
 
-    .slot-position {
-      font-size: 0.82rem;
+    .slot-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
       color: var(--accent);
       font-weight: 700;
       letter-spacing: 1px;
+      padding: 0 4px;
+    }
+
+    .slot-orientation {
+      color: #ff9eb5;
+      font-size: 0.8rem;
+    }
+
+    .slot-orientation.upright {
+      color: #9be7c4;
+    }
+
+    .flip-scene {
+      perspective: 1100px;
+      min-height: 330px;
+    }
+
+    .flip-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 330px;
+      transform-style: preserve-3d;
+      transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .flip-card.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-back-face {
+      background:
+        radial-gradient(circle at center, rgba(212, 175, 55, 0.18), transparent 65%),
+        var(--card-back);
+      border-color: rgba(212, 175, 55, 0.45);
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--accent);
+    }
+
+    .card-back-face .sigil {
+      font-size: 2.2rem;
+      line-height: 1;
+    }
+
+    .card-back-face .hint {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .card-front-face {
+      transform: rotateY(180deg);
+      border-color: rgba(212, 175, 55, 0.35);
+    }
+
+    .artwork-box {
+      width: 100%;
+      height: 148px;
+      border-radius: 12px;
+      background: #141022;
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      padding: 8px;
+    }
+
+    .artwork-box svg {
+      width: 100%;
+      height: 100%;
+      max-width: 180px;
+      transition: transform 0.5s ease;
+    }
+
+    .artwork-box.reversed svg {
+      transform: rotate(180deg);
     }
 
     .card-title {
       font-size: 1.15rem;
       font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
 
     .card-arcana {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: var(--muted);
     }
 
     .card-meaning {
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       line-height: 1.55;
       color: #e2dcf0;
       margin: 0;
-    }
-
-    .reversed {
-      display: inline-block;
-      color: #ff9eb5;
-      transform: rotate(180deg);
     }
 
     /* 解牌結果區 */
@@ -266,7 +354,7 @@
       line-height: 1.7;
     }
 
-    @media (max-width: 720px) {
+    @media (max-width: 780px) {
       .selected-cards {
         grid-template-columns: 1fr;
       }
@@ -281,7 +369,7 @@
 <body>
   <header>
     <h1>✦ 塔羅牌占卜</h1>
-    <p>大阿爾克那 22 張 + 小阿爾克那 56 張｜在心中默念問題後抽 3 張牌</p>
+    <p>大阿爾克那 22 張 + 小阿爾克那 56 張｜3D 翻牌與 SVG 牌面圖示</p>
   </header>
 
   <main>
@@ -307,16 +395,16 @@
     <div class="rules-inner">
       <h3>占卜與操作規則</h3>
       <ul>
-        <li>牌組共 78 張：大阿爾克那 22 張（象徵人生課題與轉折）、小阿爾克那 56 張（權杖、聖杯、寶劍、錢幣各 14 張，象徵日常行動與狀態）。</li>
+        <li>牌組共 78 張：大阿爾克那 22 張（專屬象徵 SVG）、小阿爾克那 56 張（權杖、聖杯、寶劍、錢幣各 14 張）。</li>
         <li>每次占卜請從圓弧牌陣中<strong>自行抽出 3 張牌</strong>，依序代表<strong>過去</strong>、<strong>現在</strong>、<strong>未來</strong>。</li>
-        <li>抽牌時會隨機出現<strong>正位</strong>或<strong>逆位</strong>；抽滿 3 張後可按「開始解牌」查看綜合建議，或按「重新抽取」洗牌重來。</li>
+        <li>抽牌後會自動執行 <strong>3D 翻牌動畫</strong>並顯示正位／逆位（逆位時牌面 SVG 會旋轉 180°）。</li>
         <li>塔羅占卜僅供自我反思與參考，重大決策仍請結合現實判斷。</li>
       </ul>
     </div>
   </footer>
 
   <script>
-    // 1. 建立大阿爾克那（22 張）
+    // 1. 大阿爾克那（22 張）
     const MAJOR_ARCANA = [
       ["愚者", "新的開始、冒險、純真、不受拘束", "魯莽、猶豫、缺乏計畫、盲目跟從"],
       ["魔術師", "創造力、行動力、資源整合、自信", "操弄、分散注意力、才華未發揮"],
@@ -342,18 +430,21 @@
       ["世界", "圓滿、完成、整合、新階段", "未竟之事、收尾困難、侷限"]
     ].map(([name, upright, reversed], idx) => ({
       id: `major-${idx}`,
+      numeral: idx,
       name,
       arcana: "大阿爾克那",
+      suit: null,
+      rank: null,
       upright,
       reversed
     }));
 
-    // 2. 建立小阿爾克那（56 張：4 花色 × 14 張）
+    // 2. 小阿爾克那（56 張：4 花色 × 14 張）
     const SUITS = [
-      { suit: "權杖", theme: "行動、熱情與企圖", reverseTheme: "拖延、能量耗盡" },
-      { suit: "聖杯", theme: "情感、人際與直覺", reverseTheme: "情緒壓抑、誤解" },
-      { suit: "寶劍", theme: "思維、溝通與抉擇", reverseTheme: "混亂、過度思慮" },
-      { suit: "錢幣", theme: "務實、金錢與累積", reverseTheme: "保守、資源失衡" }
+      { suit: "權杖", color: "#f97316", theme: "行動、熱情與企圖", reverseTheme: "拖延、能量耗盡" },
+      { suit: "聖杯", color: "#38bdf8", theme: "情感、人際與直覺", reverseTheme: "情緒壓抑、誤解" },
+      { suit: "寶劍", color: "#cbd5e1", theme: "思維、溝通與抉擇", reverseTheme: "混亂、過度思慮" },
+      { suit: "錢幣", color: "#eab308", theme: "務實、金錢與累積", reverseTheme: "保守、資源失衡" }
     ];
 
     const RANKS = [
@@ -373,22 +464,113 @@
       { rank: "國王", label: "國王", meaning: "權威落實與擔當" }
     ];
 
-    const MINOR_ARCANA = SUITS.flatMap(({ suit, theme, reverseTheme }) =>
+    const MINOR_ARCANA = SUITS.flatMap(({ suit, color, theme, reverseTheme }) =>
       RANKS.map(({ rank, label, meaning }) => ({
         id: `minor-${suit}-${rank}`,
+        numeral: rank,
         name: `${suit}${label}`,
         arcana: `小阿爾克那・${suit}`,
+        suit,
+        suitColor: color,
+        rank,
         upright: `${theme}：${meaning}`,
         reversed: `${reverseTheme}（${meaning}受阻）`
       }))
     );
 
-    const FULL_DECK = [...MAJOR_ARCANA, ...MINOR_ARCANA]; // 78 張
+    const FULL_DECK = [...MAJOR_ARCANA, ...MINOR_ARCANA];
     const POSITIONS = ["過去", "現在", "未來"];
+
+    // 3. 每張牌 SVG 生成器
+    function getMajorSvg(idx) {
+      const gold = "#d4af37";
+      const soft = "#f3effa";
+      const shapes = [
+        // 0 愚者：太陽與懸崖弧線
+        `<circle cx="60" cy="40" r="14" fill="none" stroke="${gold}" stroke-width="2.5"/><path d="M12 96 Q60 64 108 96" fill="none" stroke="${soft}" stroke-width="2.5"/>`,
+        // 1 魔術師：無限符號與光束
+        `<path d="M24 60 C24 38 52 38 60 60 C68 82 96 82 96 60 C96 38 68 38 60 60 C52 82 24 82 24 60 Z" fill="none" stroke="${gold}" stroke-width="2.5"/><line x1="60" y1="16" x2="60" y2="104" stroke="${soft}" stroke-width="1.5" stroke-dasharray="4 4"/>`,
+        // 2 女祭司：雙柱與新月
+        `<rect x="22" y="24" width="12" height="72" rx="2" fill="none" stroke="${soft}" stroke-width="2"/><rect x="86" y="24" width="12" height="72" rx="2" fill="none" stroke="${soft}" stroke-width="2"/><circle cx="60" cy="60" r="16" fill="none" stroke="${gold}" stroke-width="2.5"/>`,
+        // 3 女皇：金星符號與花冠
+        `<circle cx="60" cy="48" r="20" fill="none" stroke="${gold}" stroke-width="2.5"/><line x1="60" y1="68" x2="60" y2="102" stroke="${gold}" stroke-width="2.5"/><line x1="44" y1="88" x2="76" y2="88" stroke="${gold}" stroke-width="2.5"/>`,
+        // 4 皇帝：方框與王座基座
+        `<rect x="28" y="26" width="64" height="54" fill="none" stroke="${gold}" stroke-width="2.5"/><line x1="18" y1="92" x2="102" y2="92" stroke="${soft}" stroke-width="3"/>`,
+        // 5 教皇：三重冠與十字
+        `<line x1="60" y1="20" x2="60" y2="100" stroke="${gold}" stroke-width="2.5"/><line x1="36" y1="42" x2="84" y2="42" stroke="${gold}" stroke-width="2.5"/><line x1="42" y1="62" x2="78" y2="62" stroke="${soft}" stroke-width="2"/><line x1="48" y1="82" x2="72" y2="82" stroke="${soft}" stroke-width="2"/>`,
+        // 6 戀人：交會雙圓
+        `<circle cx="46" cy="60" r="22" fill="none" stroke="${gold}" stroke-width="2.2"/><circle cx="74" cy="60" r="22" fill="none" stroke="${soft}" stroke-width="2.2"/>`,
+        // 7 戰車：雙輪與箭矢
+        `<circle cx="36" cy="78" r="14" fill="none" stroke="${soft}" stroke-width="2.2"/><circle cx="84" cy="78" r="14" fill="none" stroke="${soft}" stroke-width="2.2"/><polygon points="60,22 76,54 44,54" fill="none" stroke="${gold}" stroke-width="2.5"/>`,
+        // 8 力量：獅子徽章與絲帶
+        `<circle cx="60" cy="60" r="26" fill="none" stroke="${gold}" stroke-width="2.5"/><path d="M32 34 Q60 14 88 34" fill="none" stroke="${soft}" stroke-width="2"/>`,
+        // 9 隱士：提燈光芒
+        `<polygon points="60,24 84,56 72,94 48,94 36,56" fill="none" stroke="${gold}" stroke-width="2.2"/><circle cx="60" cy="62" r="8" fill="${gold}"/>`,
+        // 10 命運之輪：八輻輪盤
+        `<circle cx="60" cy="60" r="32" fill="none" stroke="${gold}" stroke-width="2.5"/><path d="M60 28 V92 M28 60 H92 M37 37 L83 83 M83 37 L37 83" stroke="${soft}" stroke-width="1.8"/>`,
+        // 11 正義：天秤
+        `<line x1="60" y1="22" x2="60" y2="96" stroke="${gold}" stroke-width="2.5"/><line x1="24" y1="42" x2="96" y2="42" stroke="${soft}" stroke-width="2.5"/><path d="M24 42 L16 68 H32 Z M96 42 L88 68 H104 Z" fill="none" stroke="${gold}" stroke-width="2"/>`,
+        // 12 倒吊人：倒三角與光環
+        `<polygon points="26,34 94,34 60,92" fill="none" stroke="${soft}" stroke-width="2.2"/><circle cx="60" cy="94" r="10" fill="none" stroke="${gold}" stroke-width="2"/>`,
+        // 13 死神：玫瑰與鐮刀弧
+        `<path d="M26 88 C26 36 74 22 98 34" fill="none" stroke="${soft}" stroke-width="2.5"/><circle cx="60" cy="64" r="14" fill="none" stroke="${gold}" stroke-width="2.2"/>`,
+        // 14 節制：雙杯流動
+        `<path d="M32 34 L50 56 L36 86 M88 34 L70 56 L84 86" fill="none" stroke="${gold}" stroke-width="2.5"/><line x1="46" y1="60" x2="74" y2="60" stroke="${soft}" stroke-width="2" stroke-dasharray="3 3"/>`,
+        // 15 惡魔：倒五芒星外框
+        `<polygon points="60,98 30,36 94,58 26,58 90,36" fill="none" stroke="${gold}" stroke-width="1.8"/>`,
+        // 16 高塔：塔身與閃電
+        `<rect x="44" y="38" width="32" height="58" fill="none" stroke="${soft}" stroke-width="2"/><polyline points="84,18 64,46 78,48 54,84" fill="none" stroke="${gold}" stroke-width="2.5"/>`,
+        // 17 星星：八芒星
+        `<polygon points="60,18 69,48 100,48 75,66 84,98 60,78 36,98 45,66 20,48 51,48" fill="none" stroke="${gold}" stroke-width="2"/>`,
+        // 18 月亮：彎月與雙塔
+        `<path d="M74 24 A28 28 0 1 0 74 80 A20 20 0 1 1 74 24 Z" fill="none" stroke="${gold}" stroke-width="2.2"/><line x1="26" y1="98" x2="94" y2="98" stroke="${soft}" stroke-width="2.5"/>`,
+        // 19 太陽：光芒圓日
+        `<circle cx="60" cy="60" r="18" fill="${gold}" fill-opacity="0.25" stroke="${gold}" stroke-width="2.5"/><path d="M60 14 V30 M60 90 V106 M14 60 H30 M90 60 H106 M28 28 L40 40 M80 80 L92 92 M92 28 L80 40 M40 80 L28 92" stroke="${gold}" stroke-width="2.2"/>`,
+        // 20 審判：號角與光柱
+        `<polygon points="24,48 76,26 76,70" fill="none" stroke="${gold}" stroke-width="2.2"/><line x1="88" y1="22" x2="88" y2="98" stroke="${soft}" stroke-width="2"/>`,
+        // 21 世界：花環與核心
+        `<circle cx="60" cy="60" r="34" fill="none" stroke="${gold}" stroke-width="3" stroke-dasharray="10 5"/><circle cx="60" cy="60" r="14" fill="none" stroke="${soft}" stroke-width="2"/>`
+      ];
+
+      return `<svg viewBox="0 0 120 120" aria-hidden="true">${shapes[idx] || ""}</svg>`;
+    }
+
+    function getSuitSymbol(suit, color) {
+      if (suit === "權杖") {
+        return `<path d="M60 16 L72 48 L64 46 L64 104 L56 104 L56 46 L48 48 Z" fill="${color}" fill-opacity="0.25" stroke="${color}" stroke-width="2.2"/>`;
+      }
+      if (suit === "聖杯") {
+        return `<path d="M36 28 H84 V52 C84 68 72 76 60 76 C48 76 36 68 36 52 Z M60 76 V98 M42 98 H78" fill="none" stroke="${color}" stroke-width="2.4"/>`;
+      }
+      if (suit === "寶劍") {
+        return `<path d="M60 14 L68 76 H52 Z M38 78 H82 M60 78 V104" fill="none" stroke="${color}" stroke-width="2.4"/>`;
+      }
+      return `<circle cx="60" cy="60" r="30" fill="${color}" fill-opacity="0.18" stroke="${color}" stroke-width="2.6"/><circle cx="60" cy="60" r="14" fill="none" stroke="${color}" stroke-width="1.8"/>`;
+    }
+
+    function getCardSvg(card) {
+      if (card.arcana === "大阿爾克那") {
+        return getMajorSvg(card.numeral);
+      }
+
+      const color = card.suitColor;
+      const isCourt = ["侍者", "騎士", "王后", "國王"].includes(card.rank);
+      const badge = isCourt
+        ? `<text x="60" y="108" text-anchor="middle" fill="${color}" font-size="18" font-weight="700">${card.rank}</text>`
+        : `<text x="60" y="110" text-anchor="middle" fill="${color}" font-size="16" font-weight="700">${card.numeral}</text>`;
+
+      return `
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <rect x="14" y="10" width="92" height="100" rx="10" fill="none" stroke="${color}" stroke-opacity="0.35" stroke-width="1.5"/>
+          ${getSuitSymbol(card.suit, color)}
+          ${badge}
+        </svg>
+      `;
+    }
 
     // 狀態
     let shuffledDeck = [];
-    let pickedCards = []; // { card, isReversed }
+    let pickedCards = []; // { card, isReversed, flipped }
     let pickedIndices = new Set();
 
     const arcDeckEl = document.getElementById("arc-deck");
@@ -399,7 +581,6 @@
     const readingBoxEl = document.getElementById("reading-box");
     const readingContentEl = document.getElementById("reading-content");
 
-    // 洗牌（Fisher-Yates）
     function shuffle(array) {
       const copy = [...array];
       for (let i = copy.length - 1; i > 0; i--) {
@@ -409,4 +590,158 @@
       return copy;
     }
 
-    // 渲染圓弧牌
+    function renderArcDeck() {
+      arcDeckEl.innerHTML = "";
+      const total = shuffledDeck.length;
+      const spreadAngle = 76;
+
+      shuffledDeck.forEach((_, idx) => {
+        const cardEl = document.createElement("button");
+        cardEl.type = "button";
+        cardEl.className = "deck-card";
+        cardEl.setAttribute("aria-label", `第 ${idx + 1} 張牌`);
+
+        const ratio = total === 1 ? 0 : idx / (total - 1) - 0.5;
+        const angle = ratio * spreadAngle;
+        const yOffset = Math.abs(ratio) * 28;
+
+        cardEl.style.zIndex = String(idx + 1);
+        cardEl.style.transform = `rotate(${angle.toFixed(2)}deg) translateY(${yOffset.toFixed(1)}px)`;
+
+        if (pickedIndices.has(idx)) cardEl.classList.add("picked");
+        if (pickedCards.length >= 3) cardEl.classList.add("disabled");
+
+        cardEl.addEventListener("click", () => handlePickCard(idx, cardEl));
+        arcDeckEl.appendChild(cardEl);
+      });
+    }
+
+    function handlePickCard(idx, cardEl) {
+      if (pickedCards.length >= 3 || pickedIndices.has(idx)) return;
+
+      const card = shuffledDeck[idx];
+      const isReversed = Math.random() < 0.35;
+      const slotIndex = pickedCards.length;
+
+      pickedIndices.add(idx);
+      pickedCards.push({ card, isReversed, flipped: false });
+      cardEl.classList.add("picked");
+
+      renderSelectedCards();
+      updateControls();
+
+      // 觸發 3D 翻牌動畫
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          pickedCards[slotIndex].flipped = true;
+          const flipCardEl = document.getElementById(`flip-card-${slotIndex}`);
+          if (flipCardEl) flipCardEl.classList.add("flipped");
+        }, 80);
+      });
+
+      if (pickedCards.length >= 3) {
+        document.querySelectorAll(".deck-card").forEach((el) => el.classList.add("disabled"));
+      }
+    }
+
+    function renderSelectedCards() {
+      selectedCardsEl.innerHTML = POSITIONS.map((pos, i) => {
+        const item = pickedCards[i];
+        if (!item) {
+          return `
+            <div class="slot-wrapper">
+              <div class="slot-header"><span>${pos}</span></div>
+              <div class="flip-scene">
+                <div class="flip-card">
+                  <div class="card-face card-back-face">
+                    <div class="sigil">✦</div>
+                    <div class="hint">等待抽取第 ${i + 1} 張牌</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        const { card, isReversed, flipped } = item;
+        const orientation = isReversed ? "逆位" : "正位";
+        const meaning = isReversed ? card.reversed : card.upright;
+
+        return `
+          <div class="slot-wrapper">
+            <div class="slot-header">
+              <span>${pos}</span>
+              <span class="slot-orientation ${isReversed ? "" : "upright"}">${orientation}</span>
+            </div>
+            <div class="flip-scene">
+              <div class="flip-card ${flipped ? "flipped" : ""}" id="flip-card-${i}">
+                <div class="card-face card-back-face">
+                  <div class="sigil">✦</div>
+                  <div class="hint">翻牌中...</div>
+                </div>
+                <div class="card-face card-front-face">
+                  <div class="artwork-box ${isReversed ? "reversed" : ""}">
+                    ${getCardSvg(card)}
+                  </div>
+                  <div class="card-title">
+                    <span>${card.name}</span>
+                    <span class="card-arcana">${orientation}</span>
+                  </div>
+                  <div class="card-arcana">${card.arcana}</div>
+                  <p class="card-meaning">${meaning}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateControls() {
+      const count = pickedCards.length;
+      interpretBtn.disabled = count < 3;
+      statusEl.textContent =
+        count < 3
+          ? `已抽出 ${count} / 3 張牌，請點擊上方圓弧牌陣抽牌。`
+          : "已抽滿 3 張牌！你可以點擊「開始解牌」或「重新抽取」。";
+    }
+
+    function interpretReading() {
+      if (pickedCards.length < 3) return;
+
+      const [past, present, future] = pickedCards;
+      const majorCount = pickedCards.filter((p) => p.card.arcana === "大阿爾克那").length;
+      const fmt = (p) => `「${p.card.name}（${p.isReversed ? "逆位" : "正位"}）」`;
+
+      const toneNote =
+        majorCount >= 2
+          ? "這次牌陣出現多張大阿爾克那，代表你正處於較深層的人生課題或重要轉折期。"
+          : "牌陣以日常能量為主，建議從具體行動與溝通細節著手調整。";
+
+      readingContentEl.innerHTML = `
+        <p><strong>過去（${fmt(past)}）：</strong>奠定了目前的基礎，核心關鍵在於「${past.isReversed ? past.card.reversed : past.card.upright}」。</p>
+        <p><strong>現在（${fmt(present)}）：</strong>當下的主要課題是「${present.isReversed ? present.card.reversed : present.card.upright}」。</p>
+        <p><strong>未來（${fmt(future)}）：</strong>若延續目前脈絡，可能走向「${future.isReversed ? future.card.reversed : future.card.upright}」。</p>
+        <p><strong>綜合建議：</strong>${toneNote}</p>
+      `;
+      readingBoxEl.classList.add("show");
+    }
+
+    function resetReading() {
+      shuffledDeck = shuffle(FULL_DECK);
+      pickedCards = [];
+      pickedIndices.clear();
+      readingBoxEl.classList.remove("show");
+      readingContentEl.innerHTML = "";
+      renderArcDeck();
+      renderSelectedCards();
+      updateControls();
+    }
+
+    interpretBtn.addEventListener("click", interpretReading);
+    resetBtn.addEventListener("click", resetReading);
+
+    resetReading();
+  </script>
+</body>
+</html>
