@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>塔羅牌占卜網站（初學者版）</title>
+  <style>
+    :root {
+      --bg: #14111f;
+      --panel: #211c33;
+      --text: #f3effa;
+      --muted: #b8b0cc;
+      --accent: #d4af37;
+      --accent-soft: rgba(212, 175, 55, 0.16);
+      --card-back: linear-gradient(135deg, #2d2250, #161029);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #251d40, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      text-align: center;
+      padding: 24px 16px 8px;
+    }
+
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 1.8rem;
+      letter-spacing: 2px;
+      color: var(--accent);
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    main {
+      width: min(1080px, 94vw);
+      margin: 0 auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      padding-bottom: 32px;
+    }
+
+    /* 圓弧牌陣區 */
+    .arc-section {
+      position: relative;
+      height: 290px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      overflow: hidden;
+      padding-bottom: 12px;
+    }
+
+    .arc-deck {
+      position: relative;
+      width: 100%;
+      height: 260px;
+    }
+
+    .deck-card {
+      position: absolute;
+      left: 50%;
+      bottom: 12px;
+      width: 74px;
+      height: 122px;
+      margin-left: -37px;
+      border-radius: 8px;
+      border: 1px solid rgba(212, 175, 55, 0.55);
+      background: var(--card-back);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      transform-origin: 50% 240px;
+      transition: transform 0.22s ease, box-shadow 0.22s ease, opacity 0.25s ease;
+    }
+
+    .deck-card::after {
+      content: "✦";
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: rgba(212, 175, 55, 0.7);
+      font-size: 1.2rem;
+    }
+
+    .deck-card:hover:not(.picked):not(.disabled) {
+      box-shadow: 0 14px 26px rgba(212, 175, 55, 0.35);
+      z-index: 200 !important;
+    }
+
+    .deck-card.picked {
+      opacity: 0.22;
+      pointer-events: none;
+    }
+
+    .deck-card.disabled {
+      cursor: default;
+    }
+
+    /* 控制按鈕 */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .status {
+      width: 100%;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    button {
+      padding: 11px 24px;
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.2s ease, opacity 0.2s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    #interpret-btn {
+      background: var(--accent);
+      color: #191426;
+    }
+
+    #reset-btn {
+      background: transparent;
+      color: var(--accent);
+    }
+
+    #reset-btn:hover:not(:disabled) {
+      background: var(--accent-soft);
+    }
+
+    /* 已抽出的 3 張牌與資訊區 */
+    .selected-cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .card-slot {
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 16px;
+      min-height: 195px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .slot-position {
+      font-size: 0.82rem;
+      color: var(--accent);
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .card-arcana {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .card-meaning {
+      font-size: 0.92rem;
+      line-height: 1.55;
+      color: #e2dcf0;
+      margin: 0;
+    }
+
+    .reversed {
+      display: inline-block;
+      color: #ff9eb5;
+      transform: rotate(180deg);
+    }
+
+    /* 解牌結果區 */
+    .reading-box {
+      background: var(--panel);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      border-radius: 14px;
+      padding: 20px;
+      display: none;
+    }
+
+    .reading-box.show {
+      display: block;
+    }
+
+    .reading-box h2 {
+      margin: 0 0 10px;
+      font-size: 1.2rem;
+      color: var(--accent);
+    }
+
+    .reading-box p {
+      margin: 0 0 10px;
+      line-height: 1.7;
+      color: var(--text);
+    }
+
+    .reading-box p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* 底部規則 */
+    footer {
+      background: rgba(15, 12, 24, 0.85);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 18px 20px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .rules-inner {
+      width: min(1080px, 94vw);
+      margin: 0 auto;
+    }
+
+    .rules-inner h3 {
+      margin: 0 0 8px;
+      font-size: 0.98rem;
+      color: var(--text);
+    }
+
+    .rules-inner ul {
+      margin: 0;
+      padding-left: 20px;
+      line-height: 1.7;
+    }
+
+    @media (max-width: 720px) {
+      .selected-cards {
+        grid-template-columns: 1fr;
+      }
+      .deck-card {
+        width: 56px;
+        height: 96px;
+        margin-left: -28px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>✦ 塔羅牌占卜</h1>
+    <p>大阿爾克那 22 張 + 小阿爾克那 56 張｜在心中默念問題後抽 3 張牌</p>
+  </header>
+
+  <main>
+    <section class="arc-section" aria-label="圓弧牌陣">
+      <div class="arc-deck" id="arc-deck"></div>
+    </section>
+
+    <section class="controls">
+      <div class="status" id="status-text">已抽出 0 / 3 張牌，請點擊上方圓弧牌陣抽牌。</div>
+      <button id="interpret-btn" disabled>開始解牌</button>
+      <button id="reset-btn">重新抽取</button>
+    </section>
+
+    <section class="selected-cards" id="selected-cards" aria-label="抽牌資訊區"></section>
+
+    <section class="reading-box" id="reading-box" aria-live="polite">
+      <h2>綜合解牌結果</h2>
+      <div id="reading-content"></div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="rules-inner">
+      <h3>占卜與操作規則</h3>
+      <ul>
+        <li>牌組共 78 張：大阿爾克那 22 張（象徵人生課題與轉折）、小阿爾克那 56 張（權杖、聖杯、寶劍、錢幣各 14 張，象徵日常行動與狀態）。</li>
+        <li>每次占卜請從圓弧牌陣中<strong>自行抽出 3 張牌</strong>，依序代表<strong>過去</strong>、<strong>現在</strong>、<strong>未來</strong>。</li>
+        <li>抽牌時會隨機出現<strong>正位</strong>或<strong>逆位</strong>；抽滿 3 張後可按「開始解牌」查看綜合建議，或按「重新抽取」洗牌重來。</li>
+        <li>塔羅占卜僅供自我反思與參考，重大決策仍請結合現實判斷。</li>
+      </ul>
+    </div>
+  </footer>
+
+  <script>
+    // 1. 建立大阿爾克那（22 張）
+    const MAJOR_ARCANA = [
+      ["愚者", "新的開始、冒險、純真、不受拘束", "魯莽、猶豫、缺乏計畫、盲目跟從"],
+      ["魔術師", "創造力、行動力、資源整合、自信", "操弄、分散注意力、才華未發揮"],
+      ["女祭司", "直覺、內在智慧、沉靜、隱藏線索", "壓抑情緒、表面化、忽略直覺"],
+      ["女皇", "豐盛、滋養、美感、母性關懷", "過度依賴、停滯、自我放縱"],
+      ["皇帝", "秩序、權威、結構、穩定領導", "僵化、控制欲過強、缺乏彈性"],
+      ["教皇", "傳統、指導、學習、價值規範", "墨守成規、盲信權威、叛逆"],
+      ["戀人", "選擇、連結、和諧、價值共鳴", "失衡、猶豫不決、關係摩擦"],
+      ["戰車", "意志力、衝刺、勝利、掌控方向", "失控、急躁、目標分歧"],
+      ["力量", "溫柔堅定、勇氣、包容、自我控制", "自我懷疑、情緒爆發、退縮"],
+      ["隱士", "沉澱、獨處、尋求真理、經驗", "孤立、封閉、逃避現實"],
+      ["命運之輪", "轉折、機遇、循環、順勢而為", "抗拒改變、時機未到、反覆受阻"],
+      ["正義", "公平、因果、釐清、理性裁決", "偏見、逃避責任、失衡"],
+      ["倒吊人", "換位思考、等待、放下執念、頓悟", "犧牲過度、停滯不前、鑽牛角尖"],
+      ["死神", "結束與重生、斷捨離、蛻變", "抗拒告別、拖延、沉溺過去"],
+      ["節制", "調和、耐心、適度、療癒", "極端、失節、缺乏耐性"],
+      ["惡魔", "慾望、執著、束縛、陰影面", "覺醒、擺脫枷鎖、過度沉溺"],
+      ["高塔", "突變、打破假象、震撼覺醒", "害怕改變、勉強維持、餘波"],
+      ["星星", "希望、靈感、指引、平靜", "失望、失去信心、脫離現實"],
+      ["月亮", "潛意識、不安、迷霧、想像力", "誤解解除、恐懼放大、困惑"],
+      ["太陽", "清晰、喜悅、成功、坦誠", "短暫陰霾、過度樂觀、驕傲"],
+      ["審判", "覺醒、回應召喚、評估、新生", "自我批判、錯失契機、猶豫"],
+      ["世界", "圓滿、完成、整合、新階段", "未竟之事、收尾困難、侷限"]
+    ].map(([name, upright, reversed], idx) => ({
+      id: `major-${idx}`,
+      name,
+      arcana: "大阿爾克那",
+      upright,
+      reversed
+    }));
+
+    // 2. 建立小阿爾克那（56 張：4 花色 × 14 張）
+    const SUITS = [
+      { suit: "權杖", theme: "行動、熱情與企圖", reverseTheme: "拖延、能量耗盡" },
+      { suit: "聖杯", theme: "情感、人際與直覺", reverseTheme: "情緒壓抑、誤解" },
+      { suit: "寶劍", theme: "思維、溝通與抉擇", reverseTheme: "混亂、過度思慮" },
+      { suit: "錢幣", theme: "務實、金錢與累積", reverseTheme: "保守、資源失衡" }
+    ];
+
+    const RANKS = [
+      { rank: "ACE", label: "王牌", meaning: "新的種子與起點" },
+      { rank: "2", label: "2", meaning: "權衡與二選一" },
+      { rank: "3", label: "3", meaning: "拓展與初步成果" },
+      { rank: "4", label: "4", meaning: "穩固與階段休息" },
+      { rank: "5", label: "5", meaning: "摩擦與考驗" },
+      { rank: "6", label: "6", meaning: "交流、回饋與平衡" },
+      { rank: "7", label: "7", meaning: "堅持立場與防禦" },
+      { rank: "8", label: "8", meaning: "推進、速度與專注" },
+      { rank: "9", label: "9", meaning: "蓄力、獨立與檢視" },
+      { rank: "10", label: "10", meaning: "圓滿或承擔上限" },
+      { rank: "侍者", label: "侍者", meaning: "好奇心與學習訊息" },
+      { rank: "騎士", label: "騎士", meaning: "果斷推進的動力" },
+      { rank: "王后", label: "王后", meaning: "成熟包容的掌控" },
+      { rank: "國王", label: "國王", meaning: "權威落實與擔當" }
+    ];
+
+    const MINOR_ARCANA = SUITS.flatMap(({ suit, theme, reverseTheme }) =>
+      RANKS.map(({ rank, label, meaning }) => ({
+        id: `minor-${suit}-${rank}`,
+        name: `${suit}${label}`,
+        arcana: `小阿爾克那・${suit}`,
+        upright: `${theme}：${meaning}`,
+        reversed: `${reverseTheme}（${meaning}受阻）`
+      }))
+    );
+
+    const FULL_DECK = [...MAJOR_ARCANA, ...MINOR_ARCANA]; // 78 張
+    const POSITIONS = ["過去", "現在", "未來"];
+
+    // 狀態
+    let shuffledDeck = [];
+    let pickedCards = []; // { card, isReversed }
+    let pickedIndices = new Set();
+
+    const arcDeckEl = document.getElementById("arc-deck");
+    const statusEl = document.getElementById("status-text");
+    const selectedCardsEl = document.getElementById("selected-cards");
+    const interpretBtn = document.getElementById("interpret-btn");
+    const resetBtn = document.getElementById("reset-btn");
+    const readingBoxEl = document.getElementById("reading-box");
+    const readingContentEl = document.getElementById("reading-content");
+
+    // 洗牌（Fisher-Yates）
+    function shuffle(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // 渲染圓弧牌
